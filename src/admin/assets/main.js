@@ -1,5 +1,17 @@
 import { supabase } from "../../scripts/supabase.js";
 import {
+  loadImoveis,
+  editImovel,
+  approveProperty,
+  rejectProperty,
+  viewImovel,
+  deletePropertyImage,
+  handleEditPropertySubmit,
+  handlePropertySearch,
+  setPrimaryImage,
+  updatePropertyStatus,
+} from "./imoveis.js";
+import {
   loadAnunciantes,
   handleAdvertiserSearch,
   handleNewAdvertiserSubmit,
@@ -49,7 +61,6 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 
 let isConfirmationVisible = false;
-let allProperties = []; // Armazena a lista completa de imóveis para atualizações da UI
 
 // =================================================================
 // UTILS
@@ -236,6 +247,29 @@ function setupModals() {
     advertiserSearchInput.addEventListener("input", handleAdvertiserSearch);
   }
 
+  // Configura a pesquisa em tempo real para imóveis
+  const propertySearchInput = document.querySelector(
+    '#imoveis-panel input[placeholder="Pesquisar por título..."]'
+  );
+  if (propertySearchInput) {
+    propertySearchInput.addEventListener("input", handlePropertySearch);
+  }
+
+  // Corrige o espaçamento do ícone nos campos de pesquisa.
+  // A aplicação de uma classe (ex: pl-12) pode não funcionar devido à especificidade
+  // do CSS. A aplicação de um estilo inline garante que o espaçamento seja aplicado.
+  const searchInputs = [
+    document.querySelector(
+      '#anunciantes-panel input[placeholder="Pesquisar..."]'
+    ),
+    document.querySelector(
+      '#imoveis-panel input[placeholder="Pesquisar por título..."]'
+    ),
+  ];
+  searchInputs.forEach(
+    (input) => input && (input.style.paddingLeft = "2.75rem")
+  );
+
   // Melhora a aparência dos inputs de ficheiro, escondendo o texto padrão.
   const fileInputs = [
     document.getElementById("add-advertiser-avatar"),
@@ -287,252 +321,6 @@ function setupModals() {
 }
 
 // =================================================================
-// LÓGICA DE DADOS (IMÓVEIS)
-// =================================================================
-async function loadImoveis() {
-  const { data: properties, error } = await supabase
-    .from("properties")
-    .select(
-      `*, advertiser:advertisers(name), images:property_images(image_url, is_primary)`
-    )
-    .order("created_at", { ascending: false });
-  if (error) {
-    console.error("Erro ao buscar imóveis:", error);
-    showToast(`Erro ao carregar imóveis: ${error.message}`, true);
-    return;
-  }
-  // Armazena a lista completa para atualizações rápidas da UI
-  allProperties = properties;
-
-  displayImoveis(properties);
-  updateStats(properties);
-  displayPendingProperties(properties);
-}
-
-function displayImoveis(properties) {
-  const tableBody = document.getElementById("imoveis-table");
-  if (!properties || properties.length === 0) {
-    tableBody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-gray-400">Nenhum imóvel encontrado</td></tr>`;
-    return;
-  }
-  tableBody.innerHTML = properties.map(propertyToHtml).join("");
-}
-
-function propertyToHtml(property) {
-  const primaryImage =
-    property.images.find((img) => img.is_primary)?.image_url ||
-    property.images[0]?.image_url ||
-    "https://placehold.co/60x40/2D3748/FFFFFF?text=Img";
-  return `
-    <tr id="property-row-${
-      property.id
-    }" class="border-b border-white/5 hover:bg-white/5 cursor-pointer" onclick="window.viewImovel('${
-    property.id
-  }')">
-      <td class="p-4"><img src="${primaryImage}" class="w-15 h-10 object-cover rounded-md" alt="${
-    property.title
-  }"/></td>
-      <td class="p-4 font-semibold">${property.title}</td>
-      <td class="p-4"><span class="px-3 py-1 rounded-full text-xs ${getStatusColor(
-        property.status
-      )}" data-status-badge>${
-    property.status.charAt(0).toUpperCase() + property.status.slice(1)
-  }</span></td>
-      <td class="p-4">${formatDate(property.created_at)}</td>
-      <td class="p-4 text-right" onclick="event.stopPropagation();">
-        <div class="flex justify-end items-center space-x-2">
-            <button onclick="window.updatePropertyStatus('${
-              property.id
-            }', 'ativo')" title="Aprovar" class="px-3 py-1 text-sm font-medium text-green-400 bg-green-900/50 rounded-full hover:bg-green-900/80 transition-colors">Aprovar</button>
-            <button onclick="window.updatePropertyStatus('${
-              property.id
-            }', 'rejeitado')" title="Reprovar" class="px-3 py-1 text-sm font-medium text-red-400 bg-red-900/50 rounded-full hover:bg-red-900/80 transition-colors">Reprovar</button>
-            <button onclick="window.updatePropertyStatus('${
-              property.id
-            }', 'pendente')" title="Tornar Pendente" class="px-3 py-1 text-sm font-medium text-orange-400 bg-yellow-900/50 rounded-full hover:bg-yellow-900/80 transition-colors">Pendente</button>
-        </div>
-      </td>
-    </tr>`;
-}
-
-async function updateStats(properties) {
-  document.getElementById("total-imoveis").textContent = properties.length;
-  document.getElementById("total-pendentes").textContent = properties.filter(
-    (p) => p.status === "pendente"
-  ).length;
-  const { count, error } = await supabase
-    .from("advertisers")
-    .select("*", { count: "exact", head: true });
-  if (!error) {
-    document.getElementById("total-anunciantes").textContent = count ?? 0;
-  }
-}
-
-function displayPendingProperties(properties) {
-  const pendingProperties = properties
-    .filter((p) => p.status === "pendente")
-    .slice(0, 5);
-  const tableBody = document.getElementById("pending-properties-table");
-  if (pendingProperties.length === 0) {
-    tableBody.innerHTML = `<tr><td colspan="4" class="p-4 text-center text-gray-400">Nenhum anúncio pendente</td></tr>`;
-    return;
-  }
-  tableBody.innerHTML = pendingProperties.map(pendingPropertyToHtml).join("");
-}
-
-function pendingPropertyToHtml(property) {
-  const primaryImage =
-    property.images.find((img) => img.is_primary)?.image_url ||
-    property.images[0]?.image_url ||
-    "https://placehold.co/60x40/2D3748/FFFFFF?text=Img";
-  const advertiserName = property.advertiser ? property.advertiser.name : "N/A";
-  return `
-    <tr class="border-b border-white/5">
-      <td class="p-4">
-        <div class="flex items-center space-x-3">
-          <img src="${primaryImage}" class="w-15 h-10 object-cover rounded-md"/>
-          <span class="font-semibold">${property.title}</span>
-        </div>
-      </td>
-      <td class="p-4">${advertiserName}</td>
-      <td class="p-4">${formatDate(property.created_at)}</td>
-      <td class="p-4 text-right">
-        <div class="flex justify-end space-x-2">
-          <button onclick="window.approveProperty('${
-            property.id
-          }')" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg transition-colors text-sm">Aprovar</button>
-          <button onclick="window.rejectProperty('${
-            property.id
-          }')" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-lg transition-colors text-sm">Rejeitar</button>
-        </div>
-      </td>
-    </tr>`;
-}
-
-async function updatePropertyStatus(id, newStatus) {
-  const { error } = await supabase
-    .from("properties")
-    .update({ status: newStatus })
-    .eq("id", id);
-  if (error) {
-    showToast(`Erro ao atualizar imóvel: ${error.message}`, true);
-  } else {
-    showToast(`Imóvel foi atualizado para '${newStatus}' com sucesso.`);
-
-    // Atualiza o status do imóvel na lista local
-    const propertyIndex = allProperties.findIndex((p) => p.id === id);
-    if (propertyIndex !== -1) {
-      allProperties[propertyIndex].status = newStatus;
-    }
-
-    // Re-renderiza os componentes da UI a partir dos dados locais, sem recarregar do banco.
-    // Isto é rápido e mantém a consistência em todo o painel.
-    displayImoveis(allProperties);
-    updateStats(allProperties);
-    displayPendingProperties(allProperties);
-  }
-}
-
-async function editImovel(id) {
-  try {
-    const { data: property, error } = await supabase
-      .from("properties")
-      .select("*, images:property_images(*)")
-      .eq("id", id)
-      .single();
-    if (error) throw error;
-    document.getElementById("edit-property-id").value = property.id;
-    document.getElementById("edit-property-title").value = property.title;
-    document.getElementById("edit-property-price").value = property.price;
-    document.getElementById("edit-property-type").value = property.type;
-    document.getElementById("edit-property-description").value =
-      property.description || "";
-    const imagesGrid = document.getElementById("current-images-grid");
-    imagesGrid.innerHTML = property.images
-      .map(
-        (img) => `
-      <div class="relative group" id="image-container-${img.id}">
-        <img src="${img.image_url}" class="w-full h-24 object-cover rounded-md">
-        <button type="button" onclick="window.deletePropertyImage('${img.id}', '${img.image_url}')" class="absolute top-1 right-1 bg-red-600 text-white rounded-full w-6 h-6 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity" title="Apagar Imagem">
-          <i class="fas fa-times text-xs"></i>
-        </button>
-      </div>`
-      )
-      .join("");
-    toggleModal("edit-property-modal", true);
-  } catch (error) {
-    showToast(`Erro ao carregar dados do imóvel: ${error.message}`, true);
-  }
-}
-
-async function handleEditPropertySubmit(event) {
-  event.preventDefault();
-  const form = event.target;
-  const formData = new FormData(form);
-  const propertyId = formData.get("id");
-  const imageFiles = formData.getAll("images");
-  const updatedProperty = {
-    title: formData.get("title"),
-    price: formData.get("price"),
-    type: formData.get("type"),
-    description: formData.get("description"),
-  };
-
-  const submitButton = form.querySelector('button[type="submit"]');
-  const originalButtonText = submitButton.innerHTML;
-  submitButton.disabled = true;
-  submitButton.innerHTML = `<i class="fas fa-spinner fa-spin mr-2"></i>A Salvar...`;
-
-  try {
-    showToast("A salvar alterações...");
-    await supabase
-      .from("properties")
-      .update(updatedProperty)
-      .eq("id", propertyId)
-      .throwOnError();
-    if (imageFiles.length > 0 && imageFiles[0].size > 0) {
-      showToast("A carregar novas imagens...");
-      const uploadPromises = imageFiles.map((file) =>
-        uploadFile("property-images", file)
-      );
-      const imageUrls = await Promise.all(uploadPromises);
-      const newImagesData = imageUrls.map((url) => ({
-        property_id: propertyId,
-        image_url: url,
-      }));
-      await supabase
-        .from("property_images")
-        .insert(newImagesData)
-        .throwOnError();
-    }
-    showToast("Imóvel atualizado com sucesso!");
-    toggleModal("edit-property-modal", false);
-    loadImoveis();
-  } catch (error) {
-    showToast(`Erro ao salvar imóvel: ${error.message}`, true);
-    console.error("Erro detalhado ao salvar imóvel:", error);
-  } finally {
-    submitButton.disabled = false;
-    submitButton.innerHTML = originalButtonText;
-  }
-}
-
-async function deletePropertyImage(imageId, imageUrl) {
-  if (!confirm("Tem a certeza que deseja apagar esta imagem?")) return;
-  try {
-    await deleteFile("property-images", imageUrl);
-    await supabase
-      .from("property_images")
-      .delete()
-      .eq("id", imageId)
-      .throwOnError();
-    document.getElementById(`image-container-${imageId}`)?.remove();
-    showToast("Imagem apagada com sucesso.");
-  } catch (error) {
-    showToast(`Erro ao apagar imagem: ${error.message}`, true);
-  }
-}
-
 // =================================================================
 // LÓGICA DE DADOS (COMODIDADES)
 // =================================================================
@@ -743,13 +531,13 @@ function switchView(view) {
 // =================================================================
 // FUNÇÕES GLOBAIS (para onclick)
 // =================================================================
-window.viewImovel = (id) => {
-  window.open(`../pages/detalhes.html?id=${id}`, "_blank");
-};
+window.viewImovel = viewImovel;
 window.editImovel = editImovel;
-window.approveProperty = (id) => updatePropertyStatus(id, "ativo");
-window.rejectProperty = (id) => updatePropertyStatus(id, "rejeitado");
+window.approveProperty = approveProperty;
+window.rejectProperty = rejectProperty;
 window.deletePropertyImage = deletePropertyImage;
+window.setPrimaryImage = setPrimaryImage;
+window.updatePropertyStatus = updatePropertyStatus;
 window.editAnunciante = editAnunciante;
 window.toggleAdvertiserStatus = toggleAdvertiserStatus;
 window.deleteAdvertiser = deleteAdvertiser;
@@ -765,4 +553,5 @@ window.uploadFile = uploadFile;
 window.deleteFile = deleteFile;
 window.showConfirmation = showConfirmation;
 window.getStatusColor = getStatusColor;
+window.formatPrice = formatPrice;
 window.updatePropertyStatus = updatePropertyStatus;
