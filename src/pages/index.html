@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="pt">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Elite Huambo - Imóveis de Luxo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../styles/main.css" />
+  </head>
+  <body class="text-gray-800">
+    <!-- Cabeçalho -->
+    <header class="bg-white shadow-md sticky top-0 z-40">
+      <div
+        class="container mx-auto px-6 py-4 flex justify-between items-center"
+      >
+        <h1 class="text-2xl font-bold text-blue-600">Elite Huambo</h1>
+        <button class="text-gray-600 hover:text-red-600 transition-colors">
+          <i class="fas fa-heart text-2xl"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Secção de Pesquisa -->
+    <section class="bg-gray-200 py-12">
+      <div class="container mx-auto px-6">
+        <div class="bg-white rounded-lg shadow-lg p-6 max-w-3xl mx-auto">
+          <h2 class="text-2xl font-bold text-center mb-4">
+            Encontre o seu imóvel de sonho
+          </h2>
+          <div class="flex items-center space-x-2">
+            <div class="relative flex-grow">
+              <i
+                class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+              ></i>
+              <input
+                id="search-input"
+                type="text"
+                placeholder="Pesquise por bairro, tipo de imóvel..."
+                class="w-full border border-gray-300 rounded-lg py-3 pl-12 pr-10 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+              <button
+                id="clear-search-btn"
+                class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-800 hidden"
+              >
+                <i class="fas fa-times"></i>
+              </button>
+            </div>
+            <button
+              id="open-filter-modal-btn"
+              class="bg-gray-100 hover:bg-gray-300 text-gray-700 font-bold py-3 px-6 rounded-lg transition-colors"
+            >
+              <i class="fas fa-sliders-h mr-2"></i>Filtros
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Grelha de Imóveis -->
+    <main class="container mx-auto px-6 py-12">
+      <h3 class="text-3xl font-bold mb-8">Imóveis em Destaque</h3>
+      <div
+        id="properties-grid"
+        class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"
+      >
+        <!-- Skeletons ou os cartões de imóveis serão inseridos aqui -->
+      </div>
+    </main>
+
+    <!-- Modal de Filtros Avançados -->
+    <div
+      id="filter-modal"
+      class="modal fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 hidden z-50"
+    >
+      <!-- Conteúdo do Modal de Filtros -->
+    </div>
+
+    <script type="module" src="../scripts/main.js"></script>
+  </body>
+</html>

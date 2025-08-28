@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="pt">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bem-vindo à Elite Huambo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      body {
+        font-family: "Inter", sans-serif;
+      }
+      .bg-image {
+        transition: opacity 1.5s ease-in-out;
+      }
+      .text-content {
+        transition: opacity 0.8s ease-out, transform 0.8s ease-out;
+      }
+    </style>
+  </head>
+  <body class="bg-black text-white">
+    <div class="relative h-screen w-full overflow-hidden">
+      <!-- Background Images Container -->
+      <div id="bg-container" class="absolute inset-0">
+        <!-- As imagens serão adicionadas aqui pelo JavaScript -->
+      </div>
+
+      <!-- Dark Overlay -->
+      <div class="absolute inset-0 bg-black bg-opacity-60"></div>
+
+      <!-- Content -->
+      <div class="relative z-10 flex flex-col h-full p-8 md:p-12">
+        <div class="flex-grow"></div>
+
+        <!-- Animated Text -->
+        <div id="text-container" class="text-center max-w-3xl mx-auto">
+          <p
+            class="text-content text-2xl md:text-4xl font-light text-white text-shadow-lg"
+          ></p>
+        </div>
+
+        <!-- Animated Button -->
+        <div class="flex flex-grow items-end justify-center pb-16">
+          <a
+            href="selecionar-perfil.html"
+            id="continue-btn"
+            class="bg-white/10 border border-white/20 backdrop-blur-md rounded-full font-semibold text-white py-3 px-10 flex items-center space-x-3 transition-all duration-300 hover:bg-white/20 hover:scale-110"
+          >
+            <span>Continuar</span>
+            <i class="fas fa-arrow-right"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      document.addEventListener("DOMContentLoaded", () => {
+        const slides = [
+          {
+            url: "https://images.unsplash.com/photo-1580587771525-78b9dba3b914?q=80&w=1974&auto=format&fit=crop",
+            text: "O seu próximo lar no Huambo está à sua espera.",
+          },
+          {
+            url: "https://images.unsplash.com/photo-1568605114967-8130f3a36994?q=80&w=2070&auto=format&fit=crop",
+            text: "Anuncie a sua propriedade com facilidade e segurança.",
+          },
+          {
+            url: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?q=80&w=2070&auto=format&fit=crop",
+            text: "Encontre o espaço perfeito para a sua família crescer.",
+          },
+        ];
+
+        const bgContainer = document.getElementById("bg-container");
+        const textElement = document.querySelector("#text-container p");
+        let currentIndex = 0;
+
+        // Pre-carrega as imagens e cria os elementos
+        slides.forEach((slide, index) => {
+          const imgDiv = document.createElement("div");
+          imgDiv.className =
+            "bg-image absolute inset-0 bg-cover bg-center opacity-0";
+          imgDiv.style.backgroundImage = `url('${slide.url}')`;
+          bgContainer.appendChild(imgDiv);
+        });
+
+        const images = bgContainer.querySelectorAll(".bg-image");
+
+        function updateSlide() {
+          // Animação de saída do texto
+          textElement.style.opacity = "0";
+          textElement.style.transform = "translateY(-20px)";
+
+          setTimeout(() => {
+            // Atualiza o texto
+            textElement.textContent = slides[currentIndex].text;
+            // Animação de entrada do texto
+            textElement.style.opacity = "1";
+            textElement.style.transform = "translateY(0)";
+          }, 800); // Metade da duração da transição da imagem
+
+          // Atualiza a imagem de fundo
+          images.forEach((img, index) => {
+            img.style.opacity = index === currentIndex ? "1" : "0";
+          });
+        }
+
+        function nextSlide() {
+          currentIndex = (currentIndex + 1) % slides.length;
+          updateSlide();
+        }
+
+        // Inicia o slideshow
+        updateSlide();
+        setInterval(nextSlide, 5000);
+
+        // Animação do botão
+        const continueBtn = document.getElementById("continue-btn");
+        const style = document.createElement("style");
+        style.innerHTML = `
+                @keyframes pulse-shadow {
+                    0%, 100% { box-shadow: 0 0 15px rgba(255, 255, 255, 0.2); }
+                    50% { box-shadow: 0 0 25px rgba(255, 255, 255, 0.4); }
+                }
+                #continue-btn {
+                    animation: pulse-shadow 2.5s ease-in-out infinite;
+                }
+            `;
+        document.head.appendChild(style);
+      });
+    </script>
+  </body>
+</html>

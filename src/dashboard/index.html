@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="pt">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard do Anunciante - Elite Huambo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      body {
+        font-family: "Inter", sans-serif;
+      }
+      .glass-card {
+        background: rgba(10, 25, 47, 0.6);
+        backdrop-filter: blur(15px);
+        -webkit-backdrop-filter: blur(15px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+      }
+      .stat-card {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        transition: background-color 0.3s;
+      }
+      .stat-card:hover {
+        background: rgba(255, 255, 255, 0.1);
+      }
+      .sidebar-button.active {
+        background-color: #3182ce; /* Azul da marca */
+        color: white;
+      }
+      .property-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+      }
+      #toast-container {
+        position: fixed;
+        bottom: -100px;
+        left: 50%;
+        transform: translateX(-50%);
+        transition: bottom 0.5s ease-in-out;
+        z-index: 50;
+      }
+      #toast-container.show {
+        bottom: 20px;
+      }
+      .form-select option {
+        background: #1a202c;
+      }
+      input[type="number"]::-webkit-outer-spin-button,
+      input[type="number"]::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+      }
+      input[type="number"] {
+        -moz-appearance: textfield;
+      }
+      .tab-button.active {
+        background-color: #3182ce;
+        color: white;
+      }
+      /* Adicionadas estilos para elementos do formulário */
+      .form-label {
+        display: block;
+        font-size: 0.875rem; /* text-sm */
+        font-weight: 500;
+        margin-bottom: 0.5rem;
+        color: rgba(
+          255,
+          255,
+          255,
+          0.8
+        ); /* text-gray-200 para melhor legibilidade em dark mode */
+      }
+      .form-label i {
+        margin-right: 0.5rem;
+        color: #3182ce; /* Cor de destaque azul da marca */
+      }
+      .form-input,
+      .form-select,
+      .form-textarea {
+        width: 100%;
+        background-color: rgba(
+          255,
+          255,
+          255,
+          0.05
+        ); /* Fundo semi-transparente para glassmorphism */
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 0.5rem;
+        padding: 0.75rem 1rem;
+        color: white;
+        font-size: 1rem;
+        transition: border-color 0.3s, background-color 0.3s;
+        appearance: none; /* Para select */
+      }
+      .form-input:focus,
+      .form-select:focus,
+      .form-textarea:focus {
+        outline: none;
+        border-color: #3182ce;
+        background-color: rgba(255, 255, 255, 0.1);
+        box-shadow: 0 0 0 2px rgba(49, 130, 206, 0.2);
+      }
+      .form-input::placeholder,
+      .form-textarea::placeholder {
+        color: rgba(255, 255, 255, 0.4); /* placeholder-gray-500 adaptado */
+      }
+      .form-select {
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%23ffffff' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+        background-position: right 0.75rem center;
+        background-repeat: no-repeat;
+        background-size: 1.5em 1.5em;
+      }
+      .form-textarea {
+        resize: vertical;
+      }
+      /* Cores para ícones */
+      .sidebar-button i.fas,
+      .stat-card i.fas,
+      .tab-button i.fas,
+      [class*="bg-blue-"] i.fas {
+        color: inherit;
+      }
+      #criar-panel i.fas {
+        color: white;
+      }
+      /* Aumentar espessura dos tabs */
+      .tab-button {
+        padding-top: 0.75rem;
+        padding-bottom: 0.75rem;
+        padding-left: 1.5rem;
+        padding-right: 1.5rem;
+      }
+      /* Responsividade */
+      @media (max-width: 768px) {
+        .sidebar {
+          position: fixed;
+          left: -100%;
+          transition: left 0.3s ease-in-out;
+          z-index: 100;
+          width: 80%;
+          height: 100vh;
+          overflow-y: auto;
+        }
+        .sidebar.open {
+          left: 0;
+        }
+        .main-content {
+          padding: 1rem;
+        }
+        .hamburger {
+          display: block;
+        }
+      }
+      .hamburger {
+        display: none;
+      }
+    </style>
+  </head>
+  <body class="bg-gray-900 text-white">
+    <div
+      class="relative min-h-screen w-full bg-cover bg-center bg-fixed"
+      style="
+        background-image: url('https://images.unsplash.com/photo-1580587771525-78b9dba3b914?q=80&w=2000&auto=format&fit=crop');
+      "
+    >
+      <div class="absolute inset-0 bg-slate-900/70 z-0"></div>
+
+      <div class="relative z-10 flex min-h-screen">
+        <!-- Hamburger Menu -->
+        <button
+          id="hamburger-btn"
+          class="hamburger fixed top-4 left-4 z-50 text-white text-3xl md:hidden"
+        >
+          <i class="fas fa-bars"></i>
+        </button>
+
+        <!-- Sidebar -->
+        <aside
+          id="sidebar"
+          class="sidebar glass-card h-screen sticky top-0 flex flex-col w-64 p-6 md:w-64 md:left-0"
+        >
+          <h1 class="text-2xl font-bold mb-6">Elite Huambo</h1>
+          <nav class="flex flex-col space-y-2">
+            <button
+              data-view="geral"
+              class="sidebar-button active flex items-center space-x-3 px-4 py-2 rounded-lg text-left w-full hover:bg-white/10 transition-colors"
+            >
+              <i class="fas fa-tachometer-alt w-5 text-center"></i>
+              <span>Geral</span>
+            </button>
+            <button
+              data-view="imoveis"
+              class="sidebar-button flex items-center space-x-3 px-4 py-2 rounded-lg text-left w-full hover:bg-white/10 transition-colors"
+            >
+              <i class="fas fa-home w-5 text-center"></i>
+              <span>Meus Imóveis</span>
+            </button>
+            <button
+              data-view="criar"
+              class="sidebar-button flex items-center space-x-3 px-4 py-2 rounded-lg text-left w-full hover:bg-white/10 transition-colors"
+            >
+              <i class="fas fa-plus-circle w-5 text-center"></i>
+              <span>Criar Anúncio</span>
+            </button>
+          </nav>
+          <div class="flex-grow"></div>
+          <div class="mb-4">
+            <hr class="border-white/10 mb-4" />
+            <div
+              id="profile-button"
+              class="flex items-center space-x-3 cursor-pointer p-2 rounded-lg hover:bg-white/10 transition-colors"
+            >
+              <img
+                src="https://placehold.co/40x40/3182CE/FFFFFF?text=K"
+                alt="Avatar do utilizador"
+                class="w-10 h-10 rounded-full"
+              />
+              <div>
+                <p class="font-semibold">Kapitia</p>
+              </div>
+            </div>
+          </div>
+          <button
+            id="logout-button"
+            class="sidebar-button flex items-center space-x-3 px-4 py-2 rounded-lg text-left w-full hover:bg-white/10 transition-colors"
+          >
+            <i class="fas fa-sign-out-alt w-5 text-center"></i>
+            <span>Terminar Sessão</span>
+          </button>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content flex-1 p-8 md:p-12 overflow-y-auto w-full">
+          <div id="geral-panel" class="panel-content">
+            <h2 class="text-4xl font-bold mb-8">Painel Geral</h2>
+            <div class="glass-card rounded-xl p-8">
+              <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div
+                  class="stat-card rounded-lg p-6 flex items-center space-x-4"
+                >
+                  <i class="fas fa-check-circle text-green-400 text-3xl"></i>
+                  <div>
+                    <p class="text-3xl font-bold">8</p>
+                    <p class="text-gray-300">Imóveis Ativos</p>
+                  </div>
+                </div>
+                <div
+                  class="stat-card rounded-lg p-6 flex items-center space-x-4"
+                >
+                  <i class="fas fa-clock text-yellow-400 text-3xl"></i>
+                  <div>
+                    <p class="text-3xl font-bold">2</p>
+                    <p class="text-gray-300">Imóveis Pendentes</p>
+                  </div>
+                </div>
+                <div
+                  class="stat-card rounded-lg p-6 flex items-center space-x-4"
+                >
+                  <i class="fas fa-eye text-blue-400 text-3xl"></i>
+                  <div>
+                    <p class="text-3xl font-bold">1,250</p>
+                    <p class="text-gray-300">Visualizações</p>
+                  </div>
+                </div>
+                <div
+                  class="stat-card rounded-lg p-6 flex items-center space-x-4"
+                >
+                  <i class="fas fa-envelope text-purple-400 text-3xl"></i>
+                  <div>
+                    <p class="text-3xl font-bold">15</p>
+                    <p class="text-gray-300">Novas Mensagens</p>
+                  </div>
+                </div>
+              </div>
+              <div class="mt-10">
+                <h3 class="text-2xl font-bold mb-4">Atividade Recente</h3>
+                <div class="flex flex-col space-y-4">
+                  <div
+                    class="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 bg-white/5 p-4 rounded-lg"
+                  >
+                    <img
+                      src="https://placehold.co/100x70/2D3748/FFFFFF?text=Im%C3%B3vel"
+                      alt="Imagem do imóvel"
+                      class="w-24 h-16 object-cover rounded-md"
+                    />
+                    <div class="min-w-0">
+                      <p class="font-semibold truncate">
+                        Vivenda T4 de Luxo no Centro da Cidade com Piscina e
+                        Jardim
+                      </p>
+                      <span
+                        class="text-xs font-medium text-green-400 bg-green-900/50 px-2 py-1 rounded-full"
+                        >Ativo</span
+                      >
+                    </div>
+                    <div class="flex space-x-4 text-xl">
+                      <button
+                        class="text-yellow-400 hover:text-yellow-300 transition-colors"
+                      >
+                        <i class="fas fa-pen-to-square"></i></button
+                      ><button
+                        class="text-red-500 hover:text-red-400 transition-colors"
+                      >
+                        <i class="fas fa-trash-can"></i>
+                      </button>
+                    </div>
+                  </div>
+                  <div
+                    class="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 bg-white/5 p-4 rounded-lg"
+                  >
+                    <img
+                      src="https://placehold.co/100x70/2D3748/FFFFFF?text=Im%C3%B3vel"
+                      alt="Imagem do imóvel"
+                      class="w-24 h-16 object-cover rounded-md"
+                    />
+                    <div class="min-w-0">
+                      <p class="font-semibold truncate">
+                        Apartamento T2 Moderno
+                      </p>
+                      <span
+                        class="text-xs font-medium text-yellow-400 bg-yellow-900/50 px-2 py-1 rounded-full"
+                        >Pendente</span
+                      >
+                    </div>
+                    <div class="flex space-x-4 text-xl">
+                      <button
+                        class="text-yellow-400 hover:text-yellow-300 transition-colors"
+                      >
+                        <i class="fas fa-pen-to-square"></i></button
+                      ><button
+                        class="text-red-500 hover:text-red-400 transition-colors"
+                      >
+                        <i class="fas fa-trash-can"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="imoveis-panel" class="panel-content hidden">
+            <h2 class="text-4xl font-bold mb-8">Meus Imóveis</h2>
+            <div
+              class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
+            >
+              <div
+                class="glass-card property-card rounded-lg overflow-hidden flex flex-col cursor-pointer transition-all"
+              >
+                <img
+                  src="https://images.unsplash.com/photo-1568605114967-8130f3a36994?q=80&w=2070&auto=format&fit=crop"
+                  class="w-full h-40 object-cover"
+                />
+                <div class="p-4 flex flex-col flex-grow">
+                  <h3 class="text-lg font-bold truncate">
+                    Vivenda T4 de Luxo no Centro da Cidade com Piscina
+                  </h3>
+                  <p class="text-md font-semibold text-blue-300 mt-1">
+                    AOA 150.000.000
+                  </p>
+                  <span
+                    class="text-xs font-medium text-green-400 bg-green-900/50 px-2 py-1 rounded-full self-start mt-3"
+                    >Ativo</span
+                  >
+                </div>
+              </div>
+              <div
+                class="glass-card property-card rounded-lg overflow-hidden flex flex-col cursor-pointer transition-all"
+              >
+                <img
+                  src="https://images.unsplash.com/photo-1512917774080-9991f1c4c750?q=80&w=2070&auto=format&fit=crop"
+                  class="w-full h-40 object-cover"
+                />
+                <div class="p-4 flex flex-col flex-grow">
+                  <h3 class="text-lg font-bold truncate">
+                    Apartamento T2 Moderno
+                  </h3>
+                  <p class="text-md font-semibold text-blue-300 mt-1">
+                    AOA 75.000.000
+                  </p>
+                  <span
+                    class="text-xs font-medium text-yellow-400 bg-yellow-900/50 px-2 py-1 rounded-full self-start mt-3"
+                    >Pendente</span
+                  >
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="criar-panel" class="panel-content hidden">
+            <h2 class="text-4xl font-bold mb-8">Criar Novo Anúncio</h2>
+            <div class="glass-card rounded-xl p-8">
+              <form id="create-ad-form" class="space-y-8">
+                <!-- Secção: Tipo de Transação -->
+                <div class="bg-white/5 p-1 rounded-lg flex space-x-1">
+                  <button
+                    class="transaction-tab tab-button active flex-1 justify-center transition-all"
+                  >
+                    <i class="fas fa-tag mr-2"></i>Venda</button
+                  ><button
+                    class="transaction-tab tab-button flex-1 justify-center transition-all"
+                  >
+                    <i class="fas fa-key mr-2"></i>Arrendamento
+                  </button>
+                </div>
+
+                <!-- Secção: Informações Principais -->
+                <div class="space-y-6 pt-4 border-t border-white/10">
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="md:col-span-2">
+                      <label for="property-title" class="form-label"
+                        ><i class="fas fa-heading"></i>Título do Anúncio</label
+                      ><input
+                        type="text"
+                        id="property-title"
+                        class="form-input"
+                        placeholder="Ex: Vivenda T4 de Luxo no Centro"
+                        required
+                        minlength="10"
+                      />
+                    </div>
+                    <div>
+                      <label for="property-type" class="form-label"
+                        ><i class="fas fa-building"></i>Tipo de Imóvel</label
+                      ><select id="property-type" class="form-select" required>
+                        <option value="Casa">Casa</option>
+                        <option value="Escritório">Escritório</option>
+                        <option value="Comercial">Comercial</option>
+                        <option value="Terreno">Terreno</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label for="property-price" class="form-label"
+                        ><i class="fas fa-money-bill-wave"></i>Preço
+                        (AOA)</label
+                      ><input
+                        type="number"
+                        id="property-price"
+                        class="form-input"
+                        placeholder="150000000"
+                        min="0"
+                        required
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Secção: Detalhes do Imóvel (Dinâmico) -->
+                <div
+                  id="dynamic-fields-container"
+                  class="space-y-6 pt-4 border-t border-white/10"
+                >
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                      <label for="property-bedrooms" class="form-label"
+                        ><i class="fas fa-bed"></i>Quartos</label
+                      ><input
+                        type="number"
+                        id="property-bedrooms"
+                        class="form-input dynamic-field"
+                        placeholder="4"
+                        min="0"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label for="property-bathrooms" class="form-label"
+                        ><i class="fas fa-bath"></i>Casas de Banho</label
+                      ><input
+                        type="number"
+                        id="property-bathrooms"
+                        class="form-input dynamic-field"
+                        placeholder="3"
+                        min="0"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label for="property-width" class="form-label"
+                        ><i class="fas fa-ruler-horizontal"></i>Largura
+                        (m)</label
+                      ><input
+                        type="number"
+                        id="property-width"
+                        class="form-input dynamic-field"
+                        placeholder="20"
+                        min="0"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label for="property-length" class="form-label"
+                        ><i class="fas fa-ruler-vertical"></i>Comprimento
+                        (m)</label
+                      ><input
+                        type="number"
+                        id="property-length"
+                        class="form-input dynamic-field"
+                        placeholder="12.5"
+                        min="0"
+                        required
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Secção: Descrição e Imagens -->
+                <div class="space-y-6 pt-4 border-t border-white/10">
+                  <div>
+                    <label for="property-description" class="form-label"
+                      ><i class="fas fa-paragraph"></i>Descrição
+                      Detalhada</label
+                    ><textarea
+                      id="property-description"
+                      rows="5"
+                      class="form-textarea"
+                      placeholder="Descreva as características principais do seu imóvel..."
+                      required
+                      minlength="50"
+                    ></textarea>
+                  </div>
+                  <div>
+                    <label class="form-label"
+                      ><i class="fas fa-images"></i>Galeria de Imagens</label
+                    >
+                    <div id="gallery-container" class="space-y-4"></div>
+                    <button
+                      id="add-image-btn"
+                      type="button"
+                      class="mt-4 bg-white/10 hover:bg-white/20 text-white font-bold py-2 px-4 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      <i class="fas fa-plus mr-2"></i>Adicionar Imagem
+                    </button>
+                  </div>
+                </div>
+
+                <div class="flex justify-end pt-4">
+                  <button
+                    id="submit-ad-btn"
+                    type="submit"
+                    class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    disabled
+                  >
+                    <i class="fas fa-paper-plane mr-2"></i>Publicar Anúncio
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <div id="perfil-panel" class="panel-content hidden">
+            <h2 class="text-4xl font-bold mb-8">Meu Perfil</h2>
+            <div class="glass-card rounded-xl p-8">
+              <p>
+                Aqui ficarão as informações do perfil do utilizador, com opções
+                para editar dados e alterar a palavra-passe.
+              </p>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <div id="toast-container">
+      <div
+        class="glass-card rounded-lg px-6 py-4 flex items-center justify-between space-x-6"
+      >
+        <p>Tem a certeza que deseja terminar a sessão?</p>
+        <div class="flex space-x-2">
+          <button
+            id="toast-confirm-btn"
+            class="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded-lg transition-colors"
+          >
+            Sim
+          </button>
+          <button
+            id="toast-cancel-btn"
+            class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-lg transition-colors"
+          >
+            Não
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      document.addEventListener("DOMContentLoaded", () => {
+        const navButtons = document.querySelectorAll(
+          ".sidebar-button[data-view]"
+        );
+        const profileButton = document.getElementById("profile-button");
+        const panels = document.querySelectorAll(".panel-content");
+        const logoutButton = document.getElementById("logout-button");
+        const toastContainer = document.getElementById("toast-container");
+        const toastConfirmBtn = document.getElementById("toast-confirm-btn");
+        const toastCancelBtn = document.getElementById("toast-cancel-btn");
+        const transactionTabs = document.querySelectorAll(".transaction-tab");
+        const addImageBtn = document.getElementById("add-image-btn");
+        const galleryContainer = document.getElementById("gallery-container");
+        const adForm = document.getElementById("create-ad-form");
+        const submitAdBtn = document.getElementById("submit-ad-btn");
+        const propertyTypeSelect = document.getElementById("property-type");
+        const dynamicFieldsContainer = document.getElementById(
+          "dynamic-fields-container"
+        );
+        const hamburgerBtn = document.getElementById("hamburger-btn");
+        const sidebar = document.getElementById("sidebar");
+
+        function showPanel(viewName) {
+          panels.forEach((panel) => {
+            if (panel.id === `${viewName}-panel`) {
+              panel.classList.remove("hidden");
+            } else {
+              panel.classList.add("hidden");
+            }
+          });
+        }
+
+        navButtons.forEach((button) => {
+          button.addEventListener("click", () => {
+            const view = button.dataset.view;
+            navButtons.forEach((btn) => btn.classList.remove("active"));
+            button.classList.add("active");
+            showPanel(view);
+            if (window.innerWidth < 768) {
+              sidebar.classList.remove("open");
+            }
+          });
+        });
+
+        profileButton.addEventListener("click", () => {
+          navButtons.forEach((btn) => btn.classList.remove("active"));
+          showPanel("perfil");
+          if (window.innerWidth < 768) {
+            sidebar.classList.remove("open");
+          }
+        });
+
+        logoutButton.addEventListener("click", () => {
+          toastContainer.classList.add("show");
+        });
+
+        toastCancelBtn.addEventListener("click", () => {
+          toastContainer.classList.remove("show");
+        });
+
+        toastConfirmBtn.addEventListener("click", () => {
+          console.log("Sessão terminada.");
+          toastContainer.classList.remove("show");
+        });
+
+        transactionTabs.forEach((tab) => {
+          tab.addEventListener("click", () => {
+            transactionTabs.forEach((t) => t.classList.remove("active"));
+            tab.classList.add("active");
+          });
+        });
+
+        function checkFormValidity() {
+          const requiredInputs = adForm.querySelectorAll("[required]");
+          let isFormValid = true;
+          requiredInputs.forEach((input) => {
+            if (
+              !input.value ||
+              (input.type === "file" && input.files.length === 0) ||
+              (input.minlength && input.value.length < input.minlength)
+            ) {
+              isFormValid = false;
+            }
+          });
+          submitAdBtn.disabled = !isFormValid;
+        }
+
+        adForm.addEventListener("input", checkFormValidity);
+        adForm.addEventListener("change", checkFormValidity);
+
+        function toggleDynamicFields() {
+          const selectedType = propertyTypeSelect.value;
+          const dynamicFields =
+            dynamicFieldsContainer.querySelectorAll(".dynamic-field");
+
+          if (selectedType === "Casa" || selectedType === "Escritório") {
+            dynamicFieldsContainer.style.display = "block";
+            dynamicFields.forEach((field) => (field.required = true));
+          } else {
+            dynamicFieldsContainer.style.display = "none";
+            dynamicFields.forEach((field) => {
+              field.required = false;
+              field.value = "";
+            });
+          }
+          checkFormValidity();
+        }
+
+        propertyTypeSelect.addEventListener("change", toggleDynamicFields);
+
+        function updateAddButtonState() {
+          const rows = galleryContainer.children;
+          if (rows.length === 0) {
+            addImageBtn.disabled = false;
+            return;
+          }
+          const lastRow = rows[rows.length - 1];
+          const lastFileInput = lastRow.querySelector(".image-file-input");
+          const lastNameInput = lastRow.querySelector('input[type="text"]');
+          addImageBtn.disabled = !(
+            lastFileInput.files.length > 0 && lastNameInput.value.trim() !== ""
+          );
+        }
+
+        function createNewImageRow() {
+          const rowId = `row-${Date.now()}`;
+          const row = document.createElement("div");
+          row.className = "flex items-start space-x-4 mb-4";
+          row.id = rowId;
+          const fileInputId = `file-upload-${rowId}`;
+
+          row.innerHTML = `
+                    <div class="w-28 h-28 flex-shrink-0">
+                        <label for="${fileInputId}" class="flex flex-col items-center justify-center w-full h-full border-2 border-dashed border-white/20 rounded-lg cursor-pointer hover:bg-white/5 transition-colors relative">
+                            <div class="text-center uploader-prompt">
+                                <i class="fas fa-cloud-upload-alt text-2xl text-blue-400"></i>
+                                <p class="mt-1 text-xs">Adicionar</p>
+                            </div>
+                            <img src="" class="preview-img absolute top-0 left-0 w-full h-full object-cover rounded-lg hidden" />
+                        </label>
+                        <input id="${fileInputId}" type="file" class="hidden image-file-input" accept="image/*" required>
+                    </div>
+                    <div class="flex-grow max-w-xs">
+                        <label for="compartment-name-${rowId}" class="form-label text-sm"><i class="fas fa-tag"></i>Nome</label>
+                        <input type="text" id="compartment-name-${rowId}" class="form-input" placeholder="Ex: Sala de Estar" required minlength="3">
+                    </div>
+                    <button type="button" class="remove-image-btn self-center p-2 text-red-500 hover:text-red-400">
+                        <i class="fas fa-trash-can text-xl"></i>
+                    </button>
+                `;
+
+          galleryContainer.appendChild(row);
+
+          const fileInput = row.querySelector(".image-file-input");
+          const nameInput = row.querySelector('input[type="text"]');
+          const previewImg = row.querySelector(".preview-img");
+          const uploaderPrompt = row.querySelector(".uploader-prompt");
+
+          fileInput.addEventListener("change", (event) => {
+            const file = event.target.files[0];
+            if (file) {
+              const reader = new FileReader();
+              reader.onload = (e) => {
+                previewImg.src = e.target.result;
+                previewImg.classList.remove("hidden");
+                uploaderPrompt.classList.add("hidden");
+              };
+              reader.readAsDataURL(file);
+            }
+            updateAddButtonState();
+            checkFormValidity();
+          });
+
+          nameInput.addEventListener("input", () => {
+            updateAddButtonState();
+            checkFormValidity();
+          });
+
+          const removeBtn = row.querySelector(".remove-image-btn");
+          removeBtn.addEventListener("click", () => {
+            row.remove();
+            if (galleryContainer.children.length === 0) {
+              createNewImageRow();
+            }
+            updateAddButtonState();
+            checkFormValidity();
+          });
+
+          addImageBtn.disabled = true;
+        }
+
+        addImageBtn.addEventListener("click", () => {
+          createNewImageRow();
+        });
+
+        createNewImageRow();
+        toggleDynamicFields();
+
+        hamburgerBtn.addEventListener("click", () => {
+          sidebar.classList.toggle("open");
+        });
+      });
+    </script>
+  </body>
+</html>

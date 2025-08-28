@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="pt">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Detalhes do Imóvel - Elite Huambo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      body {
+        font-family: "Inter", sans-serif;
+        background-color: #f7fafc; /* gray-100 */
+      }
+      .gallery-thumbnail {
+        cursor: pointer;
+        transition: border-color 0.3s ease;
+        border: 2px solid transparent;
+      }
+      .gallery-thumbnail.active {
+        border-color: #3182ce; /* blue-600 */
+      }
+    </style>
+  </head>
+  <body class="text-gray-800">
+    <!-- Cabeçalho -->
+    <header class="bg-white shadow-md sticky top-0 z-40">
+      <div
+        class="container mx-auto px-6 py-4 flex justify-between items-center"
+      >
+        <a
+          href="index.html"
+          class="text-gray-600 hover:text-blue-600 transition-colors flex items-center"
+        >
+          <i class="fas fa-arrow-left mr-4 text-xl"></i>
+          <span class="text-2xl font-bold text-blue-600">Elite Huambo</span>
+        </a>
+        <button class="text-gray-600 hover:text-red-600 transition-colors">
+          <i class="fas fa-heart text-2xl"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Conteúdo Principal -->
+    <main
+      id="property-details-container"
+      class="container mx-auto px-6 py-12 opacity-0 transition-opacity duration-500"
+    >
+      <!-- Título e Localização -->
+      <div class="mb-8 text-center">
+        <h1 id="property-title" class="text-4xl font-bold mb-2">
+          A carregar...
+        </h1>
+        <p id="property-location" class="text-gray-600 text-lg">
+          <i class="fas fa-map-marker-alt mr-2"></i>A carregar...
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-12">
+        <!-- Coluna da Esquerda: Galeria e Descrição -->
+        <div class="lg:col-span-2">
+          <!-- Galeria de Imagens -->
+          <div>
+            <h2 id="image-caption" class="text-2xl font-bold mb-4"></h2>
+            <div class="relative mb-4 rounded-lg overflow-hidden shadow-lg">
+              <img
+                id="main-image"
+                src="https://placehold.co/800x600/e2e8f0/94a3b8?text=A+carregar..."
+                alt="Vista principal do imóvel"
+                class="w-full h-96 object-cover"
+              />
+            </div>
+            <div id="thumbnail-container" class="grid grid-cols-5 gap-4">
+              <!-- Thumbnails serão inseridos aqui -->
+            </div>
+          </div>
+
+          <hr class="my-8" />
+
+          <!-- Descrição -->
+          <div>
+            <h2 class="text-2xl font-bold mb-4">Descrição</h2>
+            <p id="property-description" class="text-gray-700 leading-relaxed">
+              A carregar...
+            </p>
+          </div>
+
+          <hr class="my-8" />
+
+          <!-- Comodidades Adicionais -->
+          <div>
+            <h2 class="text-2xl font-bold mb-4">Comodidades Adicionais</h2>
+            <div
+              id="amenities-list"
+              class="grid grid-cols-2 md:grid-cols-3 gap-4"
+            >
+              <!-- Comodidades serão inseridas aqui -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Coluna da Direita: Preço, Comodidades e Contacto -->
+        <div class="lg:col-span-1">
+          <!-- Card de Detalhes do Imóvel -->
+          <div class="bg-white rounded-lg shadow-lg p-6 mb-8">
+            <div class="flex justify-between items-center mb-4">
+              <span
+                id="transaction-type"
+                class="bg-blue-100 text-blue-800 text-sm font-medium px-3 py-1 rounded-full"
+              ></span>
+              <p
+                id="property-price"
+                class="text-2xl font-bold text-blue-600"
+              ></p>
+            </div>
+            <hr class="my-4" />
+            <h3 class="text-xl font-bold mb-4">Detalhes Principais</h3>
+            <div id="main-details" class="grid grid-cols-3 gap-4 text-center">
+              <!-- Detalhes principais serão inseridos aqui -->
+            </div>
+          </div>
+
+          <!-- Card de Contacto -->
+          <div class="bg-white rounded-lg shadow-lg p-6 sticky top-28">
+            <h3 class="text-xl font-bold mb-4">Contactar o Anunciante</h3>
+            <div class="flex items-center mb-4">
+              <img
+                id="owner-avatar"
+                src="https://placehold.co/48x48/cccccc/FFFFFF?text=?"
+                alt="Avatar do anunciante"
+                class="w-12 h-12 rounded-full mr-4"
+              />
+              <div>
+                <p id="owner-name" class="font-semibold">A carregar...</p>
+                <p class="text-sm text-gray-500">Anunciante Verificado</p>
+              </div>
+            </div>
+            <hr class="my-4" />
+            <div class="flex flex-col space-y-3">
+              <a
+                id="whatsapp-link"
+                href="#"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-3 rounded-lg transition-colors flex items-center justify-center"
+                ><i class="fab fa-whatsapp mr-2"></i>WhatsApp</a
+              >
+              <a
+                id="phone-link"
+                href="#"
+                class="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 rounded-lg transition-colors flex items-center justify-center"
+                ><i class="fas fa-phone mr-2"></i>Ligar</a
+              >
+              <a
+                id="email-link"
+                href="#"
+                class="w-full bg-gray-700 hover:bg-gray-800 text-white font-bold py-3 rounded-lg transition-colors flex items-center justify-center"
+                ><i class="fas fa-envelope mr-2"></i>Email</a
+              >
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <script type="module">
+      import { supabase } from "../scripts/supabase.js";
+
+      document.addEventListener("DOMContentLoaded", async () => {
+        const params = new URLSearchParams(window.location.search);
+        const propertyId = params.get("id");
+        const container = document.getElementById("property-details-container");
+
+        if (!propertyId) {
+          container.innerHTML =
+            '<p class="text-center text-red-500">ID do imóvel não especificado.</p>';
+          container.classList.add("opacity-100");
+          return;
+        }
+
+        // Chama a função SQL para buscar todos os detalhes
+        const { data, error } = await supabase.rpc("get_property_details", {
+          p_id: propertyId,
+        });
+
+        if (error || !data) {
+          console.error("Erro ao buscar detalhes do imóvel:", error);
+          container.innerHTML =
+            '<p class="text-center text-red-500">Não foi possível carregar os detalhes do imóvel.</p>';
+          container.classList.add("opacity-100");
+          return;
+        }
+
+        // --- Preencher a página com os dados ---
+        const property = data;
+
+        document.title = `${property.title} - Elite Huambo`;
+        document.getElementById("property-title").textContent = property.title;
+        document.getElementById(
+          "property-location"
+        ).innerHTML = `<i class="fas fa-map-marker-alt mr-2"></i>${property.neighborhood}, Huambo`;
+        document.getElementById("property-description").textContent =
+          property.description;
+        document.getElementById("transaction-type").textContent =
+          property.transaction_type;
+        document.getElementById("property-price").textContent =
+          new Intl.NumberFormat("pt-AO", {
+            style: "currency",
+            currency: "AOA",
+            minimumFractionDigits: 0,
+          }).format(property.price);
+
+        // Preencher detalhes principais
+        const mainDetailsContainer = document.getElementById("main-details");
+        mainDetailsContainer.innerHTML = ""; // Limpar
+        if (property.bedrooms > 0)
+          mainDetailsContainer.innerHTML += `<div class="bg-gray-100 p-3 rounded-lg flex flex-col items-center justify-center"><i class="fas fa-bed text-2xl text-blue-500"></i><span class="text-xs mt-2 font-semibold">${property.bedrooms} Quartos</span></div>`;
+        if (property.bathrooms > 0)
+          mainDetailsContainer.innerHTML += `<div class="bg-gray-100 p-3 rounded-lg flex flex-col items-center justify-center"><i class="fas fa-bath text-2xl text-blue-500"></i><span class="text-xs mt-2 font-semibold">${property.bathrooms} Banhos</span></div>`;
+        if (property.width > 0 && property.length > 0)
+          mainDetailsContainer.innerHTML += `<div class="bg-gray-100 p-3 rounded-lg flex flex-col items-center justify-center"><i class="fas fa-ruler-combined text-2xl text-blue-500"></i><span class="text-xs mt-2 font-semibold">${property.width}x${property.length} m</span></div>`;
+
+        // Preencher comodidades
+        const amenitiesContainer = document.getElementById("amenities-list");
+        amenitiesContainer.innerHTML = ""; // Limpar
+        if (property.amenities && property.amenities.length > 0) {
+          property.amenities.forEach((amenity) => {
+            amenitiesContainer.innerHTML += `<span class="flex items-center text-gray-700"><i class="fas fa-check text-green-500 mr-3"></i>${amenity}</span>`;
+          });
+        } else {
+          amenitiesContainer.innerHTML =
+            '<p class="text-gray-500">Nenhuma comodidade adicional especificada.</p>';
+        }
+
+        // Preencher galeria de imagens
+        const mainImage = document.getElementById("main-image");
+        const imageCaption = document.getElementById("image-caption");
+        const thumbnailContainer = document.getElementById(
+          "thumbnail-container"
+        );
+        thumbnailContainer.innerHTML = ""; // Limpar
+
+        if (property.images && property.images.length > 0) {
+          mainImage.src = property.images[0].url;
+          imageCaption.textContent = property.images[0].caption;
+
+          property.images.forEach((image, index) => {
+            const thumb = document.createElement("img");
+            thumb.src = image.url;
+            thumb.dataset.caption = image.caption;
+            thumb.className =
+              "gallery-thumbnail rounded-md h-24 w-full object-cover";
+            if (index === 0) thumb.classList.add("active");
+
+            thumb.addEventListener("click", () => {
+              document
+                .querySelectorAll(".gallery-thumbnail")
+                .forEach((t) => t.classList.remove("active"));
+              thumb.classList.add("active");
+              mainImage.src = thumb.src;
+              imageCaption.textContent = thumb.dataset.caption;
+            });
+
+            thumbnailContainer.appendChild(thumb);
+          });
+        }
+
+        // Preencher dados de contacto
+        const owner = property.owner;
+        if (owner) {
+          document.getElementById("owner-name").textContent = owner.full_name;
+          if (owner.avatar_url)
+            document.getElementById("owner-avatar").src = owner.avatar_url;
+          // Adicionar links de contacto (substituir com dados reais se os tiver)
+          document.getElementById(
+            "whatsapp-link"
+          ).href = `https://wa.me/244927862935`;
+          document.getElementById("phone-link").href = `tel:+244927862935`;
+          document.getElementById(
+            "email-link"
+          ).href = `mailto:paulokakoma19@gmail.com`;
+        }
+
+        // Mostrar o conteúdo da página com uma transição suave
+        container.classList.add("opacity-100");
+      });
+    </script>
+  </body>
+</html>

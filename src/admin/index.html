@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="pt">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Painel de Administração - Elite Huambo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <!-- Supabase -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="assets/style.css" />
+    <!-- Toastify -->
+    <link
+      rel="stylesheet"
+      type="text/css"
+      href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css"
+    />
+  </head>
+  <body class="bg-gray-900 text-white">
+    <div
+      class="relative min-h-screen w-full bg-cover bg-center bg-fixed"
+      style="background-image: url('./public/images/dashboard-bg.jpg')"
+    >
+      <div class="absolute inset-0 bg-slate-900/70 z-0"></div>
+
+      <div class="relative z-10 flex min-h-screen">
+        <!-- Sidebar do Admin -->
+        <aside
+          id="sidebar"
+          class="glass-card h-screen sticky top-0 flex flex-col w-64 p-6"
+        >
+          <h1 class="text-2xl font-bold mb-6">Elite Huambo</h1>
+          <h2
+            class="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-4"
+          >
+            Administração
+          </h2>
+          <nav class="flex flex-col space-y-2">
+            <button
+              data-view="principal"
+              class="sidebar-button active flex items-center space-x-3 px-4 py-2 rounded-lg text-left w-full hover:bg-white/10 transition-colors"
+            >
+              <i class="fas fa-shield-halved w-5 text-center"></i>
+              <span>Painel Principal</span>
+            </button>
+            <button
+              data-view="anunciantes"
+              class="sidebar-button flex items-center space-x-3 px-4 py-2 rounded-lg text-left w-full hover:bg-white/10 transition-colors"
+            >
+              <i class="fas fa-user-tie w-5 text-center"></i>
+              <span>Gerir Anunciantes</span>
+            </button>
+            <button
+              data-view="imoveis"
+              class="sidebar-button flex items-center space-x-3 px-4 py-2 rounded-lg text-left w-full hover:bg-white/10 transition-colors"
+            >
+              <i class="fas fa-home w-5 text-center"></i>
+              <span>Gerir Imóveis</span>
+            </button>
+            <button
+              data-view="comodidades"
+              class="sidebar-button flex items-center space-x-3 px-4 py-2 rounded-lg text-left w-full hover:bg-white/10 transition-colors"
+            >
+              <i class="fas fa-couch w-5 text-center"></i>
+              <span>Gerir Comodidades</span>
+            </button>
+            <button
+              data-view="localizacao"
+              class="sidebar-button flex items-center space-x-3 px-4 py-2 rounded-lg text-left w-full hover:bg-white/10 transition-colors"
+            >
+              <i class="fas fa-map-marker-alt w-5 text-center"></i>
+              <span>Gerir Localização</span>
+            </button>
+          </nav>
+          <div class="flex-grow"></div>
+          <div class="mb-4">
+            <hr class="border-white/10 mb-4" />
+            <div
+              class="flex items-center space-x-3 cursor-pointer p-2 rounded-lg hover:bg-white/10 transition-colors"
+            >
+              <img
+                src="https://placehold.co/40x40/3182CE/FFFFFF?text=A"
+                alt="Avatar do Admin"
+                class="w-10 h-10 rounded-full"
+              />
+              <div>
+                <p class="font-semibold">Admin</p>
+              </div>
+            </div>
+          </div>
+          <button
+            id="logout-button"
+            class="sidebar-button flex items-center space-x-3 px-4 py-2 rounded-lg text-left w-full hover:bg-white/10 transition-colors"
+          >
+            <i class="fas fa-sign-out-alt w-5 text-center"></i>
+            <span>Terminar Sessão</span>
+          </button>
+        </aside>
+
+        <!-- Área de Conteúdo Principal -->
+        <main id="main-content" class="flex-1 p-8 md:p-12 overflow-y-auto">
+          <!-- Painel Principal -->
+          <div id="principal-panel" class="panel-content">
+            <h2 class="text-4xl font-bold mb-8">Painel de Administração</h2>
+            <div class="glass-card rounded-xl p-8">
+              <h3 class="text-2xl font-bold mb-4">
+                Estatísticas da Plataforma
+              </h3>
+              <div
+                class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-10"
+              >
+                <div
+                  class="stat-card rounded-lg p-6 flex items-center space-x-4"
+                >
+                  <i class="fas fa-home text-blue-400 text-3xl"></i>
+                  <div>
+                    <p id="total-imoveis" class="text-3xl font-bold">-</p>
+                    <p class="text-gray-300">Total de Imóveis</p>
+                  </div>
+                </div>
+                <div
+                  class="stat-card rounded-lg p-6 flex items-center space-x-4"
+                >
+                  <i class="fas fa-user-tie text-purple-400 text-3xl"></i>
+                  <div>
+                    <p id="total-anunciantes" class="text-3xl font-bold">-</p>
+                    <p class="text-gray-300">Anunciantes</p>
+                  </div>
+                </div>
+                <div
+                  class="stat-card rounded-lg p-6 flex items-center space-x-4"
+                >
+                  <i class="fas fa-eye text-indigo-400 text-3xl"></i>
+                  <div>
+                    <p class="text-3xl font-bold">15.7K</p>
+                    <p class="text-gray-300">Visualizações</p>
+                  </div>
+                </div>
+                <div
+                  class="stat-card rounded-lg p-6 flex items-center space-x-4"
+                >
+                  <i class="fas fa-heart text-red-400 text-3xl"></i>
+                  <div>
+                    <p class="text-3xl font-bold">1.2K</p>
+                    <p class="text-gray-300">Favoritos</p>
+                  </div>
+                </div>
+                <div
+                  class="stat-card rounded-lg p-6 flex items-center space-x-4"
+                >
+                  <i class="fas fa-clock text-yellow-400 text-3xl"></i>
+                  <div>
+                    <p id="total-pendentes" class="text-3xl font-bold">-</p>
+                    <p class="text-gray-300">Anúncios Pendentes</p>
+                  </div>
+                </div>
+              </div>
+              <h3 class="text-2xl font-bold mb-4">Anúncios Pendentes</h3>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left">
+                  <thead class="border-b border-white/10">
+                    <tr>
+                      <th class="p-4">Imóvel</th>
+                      <th class="p-4">Anunciante</th>
+                      <th class="p-4">Data</th>
+                      <th class="p-4 text-right">Ações</th>
+                    </tr>
+                  </thead>
+                  <tbody id="pending-properties-table">
+                    <tr>
+                      <td colspan="4" class="p-4 text-center text-gray-400">
+                        Carregando anúncios pendentes...
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Painel Gerir Anunciantes -->
+          <div id="anunciantes-panel" class="panel-content hidden">
+            <h2 class="text-4xl font-bold mb-8">Gerir Anunciantes</h2>
+            <div class="glass-card rounded-xl p-8">
+              <div
+                class="flex flex-col md:flex-row justify-between items-center mb-6"
+              >
+                <div class="relative w-full md:w-1/3">
+                  <i
+                    class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+                  ></i>
+                  <input
+                    type="text"
+                    placeholder="Pesquisar..."
+                    class="form-input bg-white/5 border-white/10 pl-12"
+                  />
+                </div>
+                <button
+                  data-modal-open="add-advertiser-modal"
+                  onclick="openNewAdvertiserModal()"
+                  class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition-colors mt-4 md:mt-0"
+                >
+                  <i class="fas fa-plus mr-2"></i>Novo Anunciante
+                </button>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left">
+                  <thead class="border-b border-white/10">
+                    <tr>
+                      <th class="p-4">Nome</th>
+                      <th class="p-4">Email</th>
+                      <th class="p-4">Telefone</th>
+                      <th class="p-4">Data de Registo</th>
+                      <th class="p-4">Status</th>
+                      <th class="p-4 text-right">Ações</th>
+                    </tr>
+                  </thead>
+                  <tbody id="anunciantes-table">
+                    <tr>
+                      <td colspan="6" class="p-4 text-center text-gray-400">
+                        Carregando anunciantes...
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Painel Gerir Imóveis -->
+          <div id="imoveis-panel" class="panel-content hidden">
+            <h2 class="text-4xl font-bold mb-8">Gerir Imóveis</h2>
+            <div class="glass-card rounded-xl p-8">
+              <div class="overflow-x-auto">
+                <table class="w-full text-left">
+                  <thead class="border-b border-white/10">
+                    <tr>
+                      <th class="p-4">Imagem</th>
+                      <th class="p-4">Título</th>
+                      <th class="p-4">Tipo</th>
+                      <th class="p-4">Preço</th>
+                      <th class="p-4">Status</th>
+                      <th class="p-4">Data</th>
+                      <th class="p-4 text-right">Ações</th>
+                    </tr>
+                  </thead>
+                  <tbody id="imoveis-table">
+                    <tr>
+                      <td colspan="7" class="p-4 text-center text-gray-400">
+                        Carregando imóveis...
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Painel Gerir Comodidades -->
+          <div id="comodidades-panel" class="panel-content hidden">
+            <h2 class="text-4xl font-bold mb-8">Gerir Comodidades</h2>
+            <div class="glass-card rounded-xl p-8">
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <!-- Coluna do Formulário -->
+                <div class="md:col-span-1">
+                  <h3 class="text-xl font-bold mb-4">Nova Comodidade</h3>
+                  <form id="add-amenity-form" class="space-y-4">
+                    <div>
+                      <label
+                        for="amenity-name"
+                        class="block mb-2 text-sm font-medium text-gray-300"
+                        >Nome</label
+                      >
+                      <input
+                        type="text"
+                        id="amenity-name"
+                        name="name"
+                        class="form-input bg-white/5 border-white/10"
+                        placeholder="Ex: Piscina"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label
+                        for="amenity-icon"
+                        class="block mb-2 text-sm font-medium text-gray-300"
+                        >Ícone (Font Awesome)</label
+                      >
+                      <input
+                        type="text"
+                        id="amenity-icon"
+                        name="icon"
+                        class="form-input bg-white/5 border-white/10"
+                        placeholder="Ex: fas fa-swimmer"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition-colors"
+                    >
+                      Adicionar Comodidade
+                    </button>
+                  </form>
+                </div>
+                <!-- Coluna da Lista -->
+                <div id="comodidades-list" class="md:col-span-2 space-y-3">
+                  <!-- A lista de comodidades será carregada aqui -->
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Painel Gerir Localização -->
+          <div id="localizacao-panel" class="panel-content hidden">
+            <h2 class="text-4xl font-bold mb-8">Gerir Localização</h2>
+            <div class="glass-card rounded-xl p-8">
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <!-- Coluna do Formulário -->
+                <div class="md:col-span-1">
+                  <h3 class="text-xl font-bold mb-4">Nova Localização</h3>
+                  <form id="add-location-form" class="space-y-4">
+                    <div>
+                      <label
+                        for="location-city"
+                        class="block mb-2 text-sm font-medium text-gray-300"
+                        >Cidade</label
+                      >
+                      <input
+                        type="text"
+                        id="location-city"
+                        name="city"
+                        class="form-input bg-white/5 border-white/10"
+                        placeholder="Ex: Huambo"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label
+                        for="location-neighborhood"
+                        class="block mb-2 text-sm font-medium text-gray-300"
+                        >Bairro (Opcional)</label
+                      >
+                      <input
+                        type="text"
+                        id="location-neighborhood"
+                        name="neighborhood"
+                        class="form-input bg-white/5 border-white/10"
+                        placeholder="Ex: Centro da Cidade"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition-colors"
+                    >
+                      Adicionar Localização
+                    </button>
+                  </form>
+                </div>
+                <!-- Coluna da Lista -->
+                <div id="locations-list" class="md:col-span-2 space-y-3">
+                  <!-- A lista de localizações será carregada aqui -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <!-- Modal para Adicionar Anunciante -->
+    <div
+      id="add-advertiser-modal"
+      class="fixed inset-0 bg-black bg-opacity-70 z-50 hidden items-center justify-center p-4"
+    >
+      <div class="glass-card rounded-xl p-8 w-full max-w-md">
+        <div class="flex justify-between items-center mb-6">
+          <h3 class="text-2xl font-bold">Novo Anunciante</h3>
+          <button
+            data-modal-close="add-advertiser-modal"
+            class="text-gray-400 hover:text-white transition-colors"
+          >
+            <i class="fas fa-times text-2xl"></i>
+          </button>
+        </div>
+        <form id="add-advertiser-form">
+          <div class="space-y-4">
+            <div>
+              <label class="block mb-2 text-sm font-medium text-gray-300"
+                >Avatar</label
+              >
+              <div class="flex items-center space-x-4">
+                <img
+                  id="add-avatar-preview"
+                  src="https://placehold.co/80x80/374151/FFFFFF?text=Avatar"
+                  class="w-20 h-20 rounded-full object-cover bg-gray-700"
+                />
+                <input
+                  type="file"
+                  id="add-advertiser-avatar"
+                  name="avatar"
+                  class="file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                  accept="image/*"
+                />
+              </div>
+            </div>
+            <div>
+              <label
+                for="add-advertiser-name"
+                class="block mb-2 text-sm font-medium text-gray-300"
+                >Nome</label
+              >
+              <input
+                type="text"
+                id="add-advertiser-name"
+                name="name"
+                class="form-input bg-white/5 border-white/10"
+                placeholder="Nome do anunciante ou imobiliária"
+                required
+              />
+            </div>
+            <div>
+              <label
+                for="add-advertiser-email"
+                class="block mb-2 text-sm font-medium text-gray-300"
+                >Email</label
+              >
+              <input
+                type="email"
+                id="add-advertiser-email"
+                name="email"
+                class="form-input bg-white/5 border-white/10"
+                placeholder="email@exemplo.com"
+                required
+              />
+            </div>
+            <div>
+              <label
+                for="add-advertiser-phone"
+                class="block mb-2 text-sm font-medium text-gray-300"
+                >Telefone</label
+              >
+              <input
+                type="tel"
+                id="add-advertiser-phone"
+                name="phone"
+                class="form-input bg-white/5 border-white/10"
+                placeholder="9xx xxx xxx"
+              />
+            </div>
+          </div>
+          <div class="mt-8 flex justify-end space-x-4">
+            <button
+              type="button"
+              data-modal-close="add-advertiser-modal"
+              class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-lg transition-colors"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition-colors"
+            >
+              Adicionar Anunciante
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal para Editar Anunciante -->
+    <div
+      id="edit-advertiser-modal"
+      class="fixed inset-0 bg-black bg-opacity-70 z-50 hidden items-center justify-center p-4"
+    >
+      <div class="glass-card rounded-xl p-8 w-full max-w-md">
+        <div class="flex justify-between items-center mb-6">
+          <h3 class="text-2xl font-bold">Editar Anunciante</h3>
+          <button
+            data-modal-close="edit-advertiser-modal"
+            class="text-gray-400 hover:text-white transition-colors"
+          >
+            <i class="fas fa-times text-2xl"></i>
+          </button>
+        </div>
+        <form id="edit-advertiser-form">
+          <input type="hidden" id="edit-advertiser-id" name="id" />
+          <div class="space-y-4">
+            <div>
+              <label class="block mb-2 text-sm font-medium text-gray-300"
+                >Avatar</label
+              >
+              <div class="flex items-center space-x-4">
+                <img
+                  id="edit-avatar-preview"
+                  src="https://placehold.co/80x80/374151/FFFFFF?text=Avatar"
+                  class="w-20 h-20 rounded-full object-cover bg-gray-700"
+                />
+                <input
+                  type="file"
+                  id="edit-advertiser-avatar"
+                  name="avatar"
+                  class="file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                  accept="image/*"
+                />
+              </div>
+            </div>
+            <div>
+              <label
+                for="edit-advertiser-name"
+                class="block mb-2 text-sm font-medium text-gray-300"
+                >Nome</label
+              >
+              <input
+                type="text"
+                id="edit-advertiser-name"
+                name="name"
+                class="form-input bg-white/5 border-white/10"
+                placeholder="Nome do anunciante ou imobiliária"
+                required
+              />
+            </div>
+            <div>
+              <label
+                for="edit-advertiser-email"
+                class="block mb-2 text-sm font-medium text-gray-300"
+                >Email</label
+              >
+              <input
+                type="email"
+                id="edit-advertiser-email"
+                name="email"
+                class="form-input bg-white/5 border-white/10"
+                placeholder="email@exemplo.com"
+                required
+              />
+            </div>
+            <div>
+              <label
+                for="edit-advertiser-phone"
+                class="block mb-2 text-sm font-medium text-gray-300"
+                >Telefone</label
+              >
+              <input
+                type="tel"
+                id="edit-advertiser-phone"
+                name="phone"
+                class="form-input bg-white/5 border-white/10"
+                placeholder="9xx xxx xxx"
+              />
+            </div>
+          </div>
+          <div class="mt-8 flex justify-end space-x-4">
+            <button
+              type="button"
+              data-modal-close="edit-advertiser-modal"
+              class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-lg transition-colors"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition-colors"
+            >
+              Salvar Alterações
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal para Editar Imóvel -->
+    <div
+      id="edit-property-modal"
+      class="fixed inset-0 bg-black bg-opacity-70 z-50 hidden items-center justify-center p-4"
+    >
+      <div
+        class="glass-card rounded-xl p-8 w-full max-w-4xl max-h-[90vh] flex flex-col"
+      >
+        <div class="flex justify-between items-center mb-6">
+          <h3 class="text-2xl font-bold">Editar Imóvel</h3>
+          <button
+            data-modal-close="edit-property-modal"
+            class="text-gray-400 hover:text-white transition-colors"
+          >
+            <i class="fas fa-times text-2xl"></i>
+          </button>
+        </div>
+        <form id="edit-property-form" class="overflow-y-auto pr-2">
+          <input type="hidden" id="edit-property-id" name="id" />
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Coluna 1: Detalhes do Imóvel -->
+            <div class="space-y-4">
+              <div>
+                <label
+                  for="edit-property-title"
+                  class="block mb-2 text-sm font-medium text-gray-300"
+                  >Título</label
+                >
+                <input
+                  type="text"
+                  id="edit-property-title"
+                  name="title"
+                  class="form-input bg-white/5 border-white/10"
+                  required
+                />
+              </div>
+              <div>
+                <label
+                  for="edit-property-price"
+                  class="block mb-2 text-sm font-medium text-gray-300"
+                  >Preço (Kz)</label
+                >
+                <input
+                  type="number"
+                  id="edit-property-price"
+                  name="price"
+                  class="form-input bg-white/5 border-white/10"
+                  required
+                />
+              </div>
+              <div>
+                <label
+                  for="edit-property-type"
+                  class="block mb-2 text-sm font-medium text-gray-300"
+                  >Tipo</label
+                >
+                <select
+                  id="edit-property-type"
+                  name="type"
+                  class="form-input bg-white/5 border-white/10"
+                >
+                  <option>Apartamento</option>
+                  <option>Vivenda</option>
+                  <option>Terreno</option>
+                  <option>Escritório</option>
+                </select>
+              </div>
+              <div>
+                <label
+                  for="edit-property-description"
+                  class="block mb-2 text-sm font-medium text-gray-300"
+                  >Descrição</label
+                >
+                <textarea
+                  id="edit-property-description"
+                  name="description"
+                  rows="4"
+                  class="form-input bg-white/5 border-white/10"
+                ></textarea>
+              </div>
+            </div>
+
+            <!-- Coluna 2: Imagens -->
+            <div class="space-y-4">
+              <div>
+                <label class="block mb-2 text-sm font-medium text-gray-300"
+                  >Imagens Atuais</label
+                >
+                <div
+                  id="current-images-grid"
+                  class="grid grid-cols-2 sm:grid-cols-3 gap-4"
+                >
+                  <!-- Imagens atuais serão injetadas aqui -->
+                </div>
+              </div>
+              <div>
+                <label
+                  for="add-property-images"
+                  class="block mb-2 text-sm font-medium text-gray-300"
+                  >Adicionar Novas Imagens</label
+                >
+                <input
+                  type="file"
+                  id="add-property-images"
+                  name="images"
+                  class="w-full text-sm text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                  multiple
+                  accept="image/*"
+                />
+              </div>
+            </div>
+          </div>
+          <div
+            class="mt-8 flex justify-end space-x-4 border-t border-white/10 pt-6"
+          >
+            <button
+              type="button"
+              data-modal-close="edit-property-modal"
+              class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-lg transition-colors"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition-colors"
+            >
+              Salvar Alterações
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script type="module" src="assets/main.js"></script>
+    <!-- Toastify -->
+    <script
+      type="text/javascript"
+      src="https://cdn.jsdelivr.net/npm/toastify-js"
+    ></script>
+  </body>
+</html>

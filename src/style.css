@@ -1,0 +1,51 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    /* Define estilos base para todo o projeto */
+    @apply bg-gray-900 text-white font-sans;
+  }
+}
+
+@layer components {
+  /* Centraliza a estilização do "cartão de vidro" */
+  .glass-card {
+    @apply bg-gray-900/50 backdrop-blur-lg border border-white/10 shadow-lg;
+  }
+
+  /* Cria um estilo padrão para todos os inputs de formulário */
+  .form-input {
+    @apply w-full px-4 py-2 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all;
+  }
+
+  /* Estilo para o botão ativo na barra lateral */
+  .sidebar-button.active {
+    @apply bg-blue-600 text-white;
+  }
+}
+
+@layer base {
+  body {
+    /* Define estilos base para todo o projeto */
+    @apply bg-gray-900 text-white font-sans;
+  }
+}
+
+@layer components {
+  /* Centraliza a estilização do "cartão de vidro" */
+  .glass-card {
+    @apply bg-gray-900/50 backdrop-blur-lg border border-white/10 shadow-lg;
+  }
+
+  /* Cria um estilo padrão para todos os inputs de formulário */
+  .form-input {
+    @apply w-full px-4 py-2 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all;
+  }
+
+  /* Estilo para o botão ativo na barra lateral */
+  .sidebar-button.active {
+    @apply bg-blue-600 text-white;
+  }
+}

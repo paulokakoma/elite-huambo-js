@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="pt">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Selecionar Perfil - Elite Huambo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      body {
+        font-family: "Inter", sans-serif;
+      }
+      .profile-card {
+        transition: transform 0.3s ease, background-color 0.3s ease;
+      }
+    </style>
+  </head>
+  <body class="bg-black text-white">
+    <div
+      class="relative h-screen w-full flex items-center justify-center overflow-hidden p-4"
+    >
+      <!-- Background Image -->
+      <div
+        class="absolute inset-0 bg-cover bg-center z-0"
+        style="
+          background-image: url('https://images.unsplash.com/photo-1613490493576-7fde63acd811?q=80&w=2071&auto=format&fit=crop');
+        "
+      ></div>
+
+      <!-- Dark Overlay -->
+      <div class="absolute inset-0 bg-black bg-opacity-60 z-10"></div>
+
+      <!-- Content -->
+      <div class="relative z-20 flex flex-col items-center space-y-10">
+        <h1
+          class="text-2xl md:text-4xl font-light text-white text-center text-shadow-lg"
+        >
+          Como pretende usar a nossa plataforma?
+        </h1>
+
+        <div class="flex flex-col md:flex-row gap-6 md:gap-10">
+          <!-- Card Cliente -->
+          <a
+            href="index.html"
+            class="profile-card bg-white/10 border border-white/20 backdrop-blur-md rounded-2xl p-8 w-full md:w-72 text-center hover:bg-white/20 hover:scale-105"
+          >
+            <div class="flex flex-col items-center space-y-4">
+              <i class="fas fa-user text-4xl md:text-5xl"></i>
+              <h2 class="text-xl font-semibold">Sou Cliente</h2>
+              <p class="text-sm opacity-80">
+                Quero procurar e encontrar o meu próximo imóvel de sonho.
+              </p>
+            </div>
+          </a>
+
+          <!-- Card Anunciante -->
+          <a
+            href="login.html"
+            class="profile-card bg-white/10 border border-white/20 backdrop-blur-md rounded-2xl p-8 w-full md:w-72 text-center hover:bg-white/20 hover:scale-105"
+          >
+            <div class="flex flex-col items-center space-y-4">
+              <i class="fas fa-building text-4xl md:text-5xl"></i>
+              <h2 class="text-xl font-semibold">Sou Anunciante</h2>
+              <p class="text-sm opacity-80">
+                Quero anunciar as minhas propriedades para venda ou
+                arrendamento.
+              </p>
+            </div>
+          </a>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
