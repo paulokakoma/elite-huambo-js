@@ -1,4 +1,13 @@
 import { supabase } from "../../scripts/supabase.js";
+import {
+  loadAnunciantes,
+  handleAdvertiserSearch,
+  handleNewAdvertiserSubmit,
+  handleEditAdvertiserSubmit,
+  editAnunciante,
+  toggleAdvertiserStatus,
+  deleteAdvertiser,
+} from "./anunciantes.js";
 
 // =================================================================
 // INICIALIZAÇÃO
@@ -12,6 +21,17 @@ document.addEventListener("DOMContentLoaded", function () {
     }
     setupNavigation();
     setupModals();
+
+    // Ajusta o cabeçalho da tabela de imóveis para corresponder aos dados,
+    // removendo colunas desnecessárias para uma visualização mais limpa.
+    const headers = document.querySelectorAll("#imoveis-panel th");
+    headers.forEach((th) => {
+      const text = th.textContent.trim();
+      if (text === "Tipo" || text === "Preço") {
+        th.remove();
+      }
+    });
+
     switchView("principal");
   } catch (error) {
     console.error("Erro fatal na inicialização do painel:", error);
@@ -29,6 +49,7 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 
 let isConfirmationVisible = false;
+let allProperties = []; // Armazena a lista completa de imóveis para atualizações da UI
 
 // =================================================================
 // UTILS
@@ -207,6 +228,14 @@ function setupModals() {
     }
   });
 
+  // Configura a pesquisa em tempo real para anunciantes
+  const advertiserSearchInput = document.querySelector(
+    '#anunciantes-panel input[placeholder="Pesquisar..."]'
+  );
+  if (advertiserSearchInput) {
+    advertiserSearchInput.addEventListener("input", handleAdvertiserSearch);
+  }
+
   // Melhora a aparência dos inputs de ficheiro, escondendo o texto padrão.
   const fileInputs = [
     document.getElementById("add-advertiser-avatar"),
@@ -272,6 +301,9 @@ async function loadImoveis() {
     showToast(`Erro ao carregar imóveis: ${error.message}`, true);
     return;
   }
+  // Armazena a lista completa para atualizações rápidas da UI
+  allProperties = properties;
+
   displayImoveis(properties);
   updateStats(properties);
   displayPendingProperties(properties);
@@ -280,7 +312,7 @@ async function loadImoveis() {
 function displayImoveis(properties) {
   const tableBody = document.getElementById("imoveis-table");
   if (!properties || properties.length === 0) {
-    tableBody.innerHTML = `<tr><td colspan="7" class="p-4 text-center text-gray-400">Nenhum imóvel encontrado</td></tr>`;
+    tableBody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-gray-400">Nenhum imóvel encontrado</td></tr>`;
     return;
   }
   tableBody.innerHTML = properties.map(propertyToHtml).join("");
@@ -292,27 +324,32 @@ function propertyToHtml(property) {
     property.images[0]?.image_url ||
     "https://placehold.co/60x40/2D3748/FFFFFF?text=Img";
   return `
-    <tr class="border-b border-white/5 hover:bg-white/5">
+    <tr id="property-row-${
+      property.id
+    }" class="border-b border-white/5 hover:bg-white/5 cursor-pointer" onclick="window.viewImovel('${
+    property.id
+  }')">
       <td class="p-4"><img src="${primaryImage}" class="w-15 h-10 object-cover rounded-md" alt="${
     property.title
   }"/></td>
       <td class="p-4 font-semibold">${property.title}</td>
-      <td class="p-4">${property.type}</td>
-      <td class="p-4 font-bold text-green-400">${formatPrice(
-        property.price
-      )} Kz</td>
       <td class="p-4"><span class="px-3 py-1 rounded-full text-xs ${getStatusColor(
         property.status
-      )}">${property.status}</span></td>
+      )}" data-status-badge>${
+    property.status.charAt(0).toUpperCase() + property.status.slice(1)
+  }</span></td>
       <td class="p-4">${formatDate(property.created_at)}</td>
-      <td class="p-4 text-right">
-        <div class="flex justify-end space-x-2">
-          <button onclick="window.viewImovel('${
-            property.id
-          }')" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-1 px-3 rounded text-sm transition-colors">Ver</button>
-          <button onclick="window.editImovel('${
-            property.id
-          }')" class="bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-1 px-3 rounded text-sm transition-colors">Editar</button>
+      <td class="p-4 text-right" onclick="event.stopPropagation();">
+        <div class="flex justify-end items-center space-x-2">
+            <button onclick="window.updatePropertyStatus('${
+              property.id
+            }', 'ativo')" title="Aprovar" class="px-3 py-1 text-sm font-medium text-green-400 bg-green-900/50 rounded-full hover:bg-green-900/80 transition-colors">Aprovar</button>
+            <button onclick="window.updatePropertyStatus('${
+              property.id
+            }', 'rejeitado')" title="Reprovar" class="px-3 py-1 text-sm font-medium text-red-400 bg-red-900/50 rounded-full hover:bg-red-900/80 transition-colors">Reprovar</button>
+            <button onclick="window.updatePropertyStatus('${
+              property.id
+            }', 'pendente')" title="Tornar Pendente" class="px-3 py-1 text-sm font-medium text-orange-400 bg-yellow-900/50 rounded-full hover:bg-yellow-900/80 transition-colors">Pendente</button>
         </div>
       </td>
     </tr>`;
@@ -380,12 +417,19 @@ async function updatePropertyStatus(id, newStatus) {
   if (error) {
     showToast(`Erro ao atualizar imóvel: ${error.message}`, true);
   } else {
-    showToast(
-      `Imóvel foi ${
-        newStatus === "ativo" ? "aprovado" : "rejeitado"
-      } com sucesso.`
-    );
-    loadImoveis();
+    showToast(`Imóvel foi atualizado para '${newStatus}' com sucesso.`);
+
+    // Atualiza o status do imóvel na lista local
+    const propertyIndex = allProperties.findIndex((p) => p.id === id);
+    if (propertyIndex !== -1) {
+      allProperties[propertyIndex].status = newStatus;
+    }
+
+    // Re-renderiza os componentes da UI a partir dos dados locais, sem recarregar do banco.
+    // Isto é rápido e mantém a consistência em todo o painel.
+    displayImoveis(allProperties);
+    updateStats(allProperties);
+    displayPendingProperties(allProperties);
   }
 }
 
@@ -433,6 +477,12 @@ async function handleEditPropertySubmit(event) {
     type: formData.get("type"),
     description: formData.get("description"),
   };
+
+  const submitButton = form.querySelector('button[type="submit"]');
+  const originalButtonText = submitButton.innerHTML;
+  submitButton.disabled = true;
+  submitButton.innerHTML = `<i class="fas fa-spinner fa-spin mr-2"></i>A Salvar...`;
+
   try {
     showToast("A salvar alterações...");
     await supabase
@@ -460,6 +510,10 @@ async function handleEditPropertySubmit(event) {
     loadImoveis();
   } catch (error) {
     showToast(`Erro ao salvar imóvel: ${error.message}`, true);
+    console.error("Erro detalhado ao salvar imóvel:", error);
+  } finally {
+    submitButton.disabled = false;
+    submitButton.innerHTML = originalButtonText;
   }
 }
 
@@ -477,267 +531,6 @@ async function deletePropertyImage(imageId, imageUrl) {
   } catch (error) {
     showToast(`Erro ao apagar imagem: ${error.message}`, true);
   }
-}
-
-// =================================================================
-// LÓGICA DE DADOS (ANUNCIANTES)
-// =================================================================
-async function loadAnunciantes() {
-  const tableBody = document.getElementById("anunciantes-table");
-  tableBody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-gray-400">Carregando anunciantes...</td></tr>`;
-  try {
-    const { data: anunciantes, error } = await supabase
-      .from("advertisers")
-      .select("*")
-      .order("created_at", { ascending: false });
-    if (error) throw error;
-    displayAnunciantes(anunciantes);
-  } catch (error) {
-    console.error("Erro ao buscar anunciantes:", error);
-    tableBody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-red-400">Erro ao carregar anunciantes: ${error.message}</td></tr>`;
-  }
-}
-
-function displayAnunciantes(anunciantes) {
-  const tableBody = document.getElementById("anunciantes-table");
-  if (!anunciantes || anunciantes.length === 0) {
-    tableBody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-gray-400">Nenhum anunciante encontrado</td></tr>`;
-    return;
-  }
-  tableBody.innerHTML = anunciantes.map(advertiserToHtml).join("");
-}
-
-function advertiserToHtml(anunciante) {
-  const isChecked = anunciante.status === "ativo";
-  const escapedName = anunciante.name.replace(/'/g, "\\'");
-  return `
-    <tr class="border-b border-white/5 hover:bg-white/5">
-      <td class="p-4">
-        <div class="flex items-center space-x-3">
-          <img src="${
-            anunciante.avatar_url ||
-            `https://placehold.co/40x40/718096/FFFFFF?text=${
-              anunciante.name ? anunciante.name.charAt(0) : "A"
-            }`
-          }" class="w-10 h-10 rounded-full" alt="${anunciante.name}" />
-          <span class="font-semibold">${anunciante.name}</span>
-        </div>
-      </td>
-      <td class="p-4">${anunciante.email}</td>
-      <td class="p-4">${anunciante.phone || "N/A"}</td>
-      <td class="p-4">${formatDate(anunciante.created_at)}</td>
-      <td class="p-4">
-        <label class="relative inline-flex items-center cursor-pointer">
-          <input type="checkbox" class="sr-only peer" ${
-            isChecked ? "checked" : ""
-          } onchange="window.toggleAdvertiserStatus('${anunciante.id}', '${
-    anunciante.status
-  }')">
-          <div class="w-11 h-6 bg-gray-600 rounded-full peer peer-focus:ring-2 peer-focus:ring-blue-500 peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-500"></div>
-        </label>
-      </td>
-      <td class="p-4 text-right">
-        <div class="flex justify-end items-center space-x-2">
-          <button onclick="window.editAnunciante('${
-            anunciante.id
-          }')" class="p-2 rounded-lg hover:bg-white/20 transition-colors" title="Editar">
-            <i class="fas fa-pencil-alt text-yellow-400 w-4 h-4"></i>
-          </button>
-          <button onclick="window.deleteAdvertiser('${
-            anunciante.id
-          }', '${escapedName}')" class="p-2 rounded-lg hover:bg-white/20 transition-colors" title="Excluir">
-            <i class="fas fa-trash-alt text-red-500 w-4 h-4"></i>
-          </button>
-        </div>
-      </td>
-    </tr>`;
-}
-
-async function handleNewAdvertiserSubmit(event) {
-  event.preventDefault();
-  const form = event.target;
-  const formData = new FormData(form);
-  const avatarFile = formData.get("avatar");
-
-  const submitButton = form.querySelector('button[type="submit"]');
-  const originalButtonText = submitButton.innerHTML;
-  submitButton.disabled = true;
-  submitButton.innerHTML = `<i class="fas fa-spinner fa-spin mr-2"></i>A Adicionar...`;
-
-  let newAvatarUrl = null;
-
-  try {
-    const newAdvertiser = {
-      name: formData.get("name"),
-      email: formData.get("email"),
-      phone: formData.get("phone"),
-      avatar_url: null,
-    };
-
-    if (avatarFile && avatarFile.size > 0) {
-      showToast("A carregar o avatar...");
-      newAvatarUrl = await uploadFile("avatars", avatarFile);
-      newAdvertiser.avatar_url = newAvatarUrl;
-    }
-
-    const { error } = await supabase
-      .from("advertisers")
-      .insert([newAdvertiser]);
-
-    if (error) {
-      // Se a inserção na BD falhar, apaga o avatar que acabámos de carregar.
-      if (newAvatarUrl) {
-        await deleteFile("avatars", newAvatarUrl);
-      }
-      throw error;
-    }
-
-    showToast("Anunciante criado com sucesso!");
-    form.reset();
-    document.getElementById("add-avatar-preview").src =
-      "https://placehold.co/80x80/374151/FFFFFF?text=Avatar";
-    toggleModal("add-advertiser-modal", false);
-    loadAnunciantes();
-  } catch (error) {
-    showToast(`Erro ao criar anunciante: ${error.message}`, true);
-    console.error("Erro detalhado ao criar anunciante:", error);
-  } finally {
-    submitButton.disabled = false;
-    submitButton.innerHTML = originalButtonText;
-  }
-}
-
-async function handleEditAdvertiserSubmit(event) {
-  event.preventDefault();
-  const form = event.target;
-  const formData = new FormData(form);
-  const advertiserId = formData.get("id");
-  const avatarFile = formData.get("avatar");
-
-  const submitButton = form.querySelector('button[type="submit"]');
-  const originalButtonText = submitButton.innerHTML;
-  submitButton.disabled = true;
-  submitButton.innerHTML = `<i class="fas fa-spinner fa-spin mr-2"></i>A Salvar...`;
-
-  try {
-    // 1. Busca o anunciante atual para obter o URL do avatar antigo.
-    const { data: currentAdvertiser, error: fetchError } = await supabase
-      .from("advertisers")
-      .select("avatar_url")
-      .eq("id", advertiserId)
-      .single();
-
-    if (fetchError) {
-      throw new Error(
-        `Não foi possível encontrar o anunciante: ${fetchError.message}`
-      );
-    }
-
-    const updatedData = {
-      name: formData.get("name"),
-      email: formData.get("email"),
-      phone: formData.get("phone"),
-      avatar_url: currentAdvertiser.avatar_url, // Começa com o URL existente
-    };
-
-    // 2. Se um novo ficheiro foi fornecido, faz o upload e apaga o antigo.
-    if (avatarFile && avatarFile.size > 0) {
-      showToast("A atualizar o avatar...");
-      const newAvatarUrl = await uploadFile("avatars", avatarFile);
-      updatedData.avatar_url = newAvatarUrl;
-
-      // Se existia um avatar antigo, apaga-o do storage.
-      if (currentAdvertiser.avatar_url) {
-        await deleteFile("avatars", currentAdvertiser.avatar_url);
-      }
-    }
-
-    // 3. Atualiza o registo do anunciante na base de dados.
-    const { error: updateError } = await supabase
-      .from("advertisers")
-      .update(updatedData)
-      .eq("id", advertiserId);
-
-    if (updateError) {
-      // Se o upload do novo ficheiro foi bem-sucedido mas a atualização da BD falhou,
-      // apaga o ficheiro recém-carregado para evitar órfãos.
-      if (updatedData.avatar_url !== currentAdvertiser.avatar_url) {
-        await deleteFile("avatars", updatedData.avatar_url);
-      }
-      throw updateError;
-    }
-
-    showToast("Anunciante atualizado com sucesso!");
-    form.reset();
-    toggleModal("edit-advertiser-modal", false);
-    loadAnunciantes();
-  } catch (error) {
-    showToast(`Erro ao atualizar anunciante: ${error.message}`, true);
-    console.error("Erro detalhado ao atualizar anunciante:", error);
-  } finally {
-    // Restaura o botão ao seu estado original
-    submitButton.disabled = false;
-    submitButton.innerHTML = originalButtonText;
-  }
-}
-
-async function editAnunciante(id) {
-  const { data: advertiser, error } = await supabase
-    .from("advertisers")
-    .select("*")
-    .eq("id", id)
-    .single();
-  if (error) {
-    showToast(`Erro ao buscar dados do anunciante: ${error.message}`, true);
-    return;
-  }
-  document.getElementById("edit-advertiser-id").value = advertiser.id;
-  document.getElementById("edit-advertiser-name").value = advertiser.name;
-  document.getElementById("edit-advertiser-email").value = advertiser.email;
-  document.getElementById("edit-advertiser-phone").value =
-    advertiser.phone || "";
-  const avatarPreview = document.getElementById("edit-avatar-preview");
-  if (advertiser.avatar_url) {
-    avatarPreview.src = advertiser.avatar_url;
-  } else {
-    avatarPreview.src = `https://placehold.co/80x80/374151/FFFFFF?text=${
-      advertiser.name ? advertiser.name.charAt(0) : "A"
-    }`;
-  }
-  toggleModal("edit-advertiser-modal", true);
-}
-
-async function toggleAdvertiserStatus(id, currentStatus) {
-  const newStatus = currentStatus === "ativo" ? "inativo" : "ativo";
-  const { error } = await supabase
-    .from("advertisers")
-    .update({ status: newStatus })
-    .eq("id", id);
-  if (error) {
-    showToast(`Erro ao atualizar status: ${error.message}`, true);
-  } else {
-    showToast(`Anunciante atualizado para '${newStatus}'.`);
-  }
-  loadAnunciantes();
-}
-
-async function deleteAdvertiser(id, name) {
-  showConfirmation(
-    `Tem a certeza que deseja excluir o anunciante "${name}"? Esta ação não pode ser desfeita.`,
-    async () => {
-      showToast("A excluir anunciante...");
-      const { error } = await supabase
-        .from("advertisers")
-        .delete()
-        .eq("id", id);
-      if (error) {
-        showToast(`Erro ao excluir anunciante: ${error.message}`, true);
-      } else {
-        showToast(`Anunciante "${name}" excluído com sucesso.`);
-        loadAnunciantes();
-      }
-    }
-  );
 }
 
 // =================================================================
@@ -950,8 +743,9 @@ function switchView(view) {
 // =================================================================
 // FUNÇÕES GLOBAIS (para onclick)
 // =================================================================
-window.viewImovel = (id) =>
-  showToast(`Funcionalidade 'Ver imóvel' (ID: ${id}) ainda não implementada.`);
+window.viewImovel = (id) => {
+  window.open(`../pages/detalhes.html?id=${id}`, "_blank");
+};
 window.editImovel = editImovel;
 window.approveProperty = (id) => updatePropertyStatus(id, "ativo");
 window.rejectProperty = (id) => updatePropertyStatus(id, "rejeitado");
@@ -963,3 +757,12 @@ window.deleteAmenity = deleteAmenity;
 window.deleteLocation = deleteLocation;
 window.openNewAdvertiserModal = () => toggleModal("add-advertiser-modal", true);
 window.toggleModal = toggleModal;
+
+// Disponibiliza as funções de utilidade globalmente para que outros módulos possam usá-las
+window.showToast = showToast;
+window.formatDate = formatDate;
+window.uploadFile = uploadFile;
+window.deleteFile = deleteFile;
+window.showConfirmation = showConfirmation;
+window.getStatusColor = getStatusColor;
+window.updatePropertyStatus = updatePropertyStatus;

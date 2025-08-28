@@ -6,7 +6,7 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "tailwind:init": "tailwindcss init",
-    "dev": "tailwindcss -i ./src/style.css -o ./dist/output.css --watch"
+    "dev": "tailwindcss -i ./src/admin/assets/style.css -o ./dist/output.css --watch"
   },
   "keywords": [],
   "author": "",
@@ -20,6 +20,7 @@
     "@supabase/auth-ui-shared": "^0.1.8",
     "@supabase/ssr": "^0.6.1",
     "@supabase/supabase-js": "^2.55.0",
+    "bootstrap-icons": "^1.13.1",
     "live-server": "^1.2.0",
     "tailwind": "^2.3.1"
   }
