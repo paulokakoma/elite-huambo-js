@@ -1,131 +1,107 @@
 import { supabase } from "./supabase.js";
 
-const propertiesGrid = document.getElementById("properties-grid");
-const searchInput = document.getElementById("search-input");
-const clearSearchBtn = document.getElementById("clear-search-btn");
-// ... (outros seletores de elementos)
+document.addEventListener("DOMContentLoaded", () => {
+  const propertiesGrid = document.getElementById("properties-grid");
+  const propertyCardTemplate = document.getElementById(
+    "property-card-template"
+  );
+  const skeletonCardTemplate = document.getElementById(
+    "skeleton-card-template"
+  );
 
-let debounceTimeout;
-let favorites = [];
+  /**
+   * Exibe placeholders (skeletons) enquanto os dados estão a ser carregados.
+   * @param {number} count - O número de skeletons a serem exibidos.
+   */
+  const showSkeletons = (count = 6) => {
+    propertiesGrid.innerHTML = "";
+    for (let i = 0; i < count; i++) {
+      const skeleton = skeletonCardTemplate.content.cloneNode(true);
+      propertiesGrid.appendChild(skeleton);
+    }
+  };
 
-// --- Lógica do Skeleton ---
-function createSkeletonCard() {
-  const card = document.createElement("div");
-  card.className = "bg-white rounded-lg shadow-lg overflow-hidden";
-  card.innerHTML = `
-          <div class="skeleton w-full h-56 bg-gray-300"></div>
-          <div class="p-6">
-              <div class="skeleton h-6 w-3/4 mb-2 bg-gray-300 rounded"></div>
-              <div class="skeleton h-4 w-1/2 mb-4 bg-gray-200 rounded"></div>
-              <div class="skeleton h-8 w-1/3 mb-4 bg-gray-300 rounded"></div>
-              <div class="flex justify-between pt-4 border-t">
-                  <div class="skeleton h-5 w-1/4 bg-gray-200 rounded"></div>
-                  <div class="skeleton h-5 w-1/4 bg-gray-200 rounded"></div>
-                  <div class="skeleton h-5 w-1/4 bg-gray-200 rounded"></div>
-              </div>
-          </div>
-      `;
-  return card;
-}
+  /**
+   * Cria um cartão de imóvel a partir dos dados de um imóvel.
+   * @param {object} property - O objeto do imóvel vindo do Supabase.
+   * @returns {DocumentFragment} - O elemento do cartão pronto para ser inserido no DOM.
+   */
+  const createPropertyCard = (property) => {
+    const card = propertyCardTemplate.content.cloneNode(true);
+    const cardLink = card.querySelector("a");
+    const primaryImage =
+      property.property_images.find((img) => img.is_primary) ||
+      property.property_images[0];
 
-function displaySkeletons() {
-  propertiesGrid.innerHTML = "";
-  for (let i = 0; i < 12; i++) {
-    propertiesGrid.appendChild(createSkeletonCard());
-  }
-}
+    cardLink.href = `detalhes.html?id=${property.id}`;
 
-// --- Lógica Principal ---
-function createPropertyCard(property) {
-  // ... (código para criar o cartão real, como antes)
-  const cardLink = document.createElement("a");
-  cardLink.href = `detalhes.html?id=${property.id}`;
-  cardLink.className =
-    "property-card bg-white rounded-lg shadow-lg overflow-hidden cursor-pointer block";
+    card.querySelector("img").src =
+      primaryImage?.image_url ||
+      "https://placehold.co/600x400/e2e8f0/ffffff?text=Sem+Imagem";
+    card.querySelector("img").alt = property.title;
+    card.querySelector("h4").textContent = property.title;
 
-  const isFavorited = favorites.includes(property.id);
-  const favoriteIconClass = isFavorited ? "fas" : "far";
-  const favoriteActiveClass = isFavorited ? "active" : "";
+    const locationEl = card.querySelector("p.text-blue-200");
+    const locationText = property.locations
+      ? `${property.locations.name}, ${property.locations.city}`
+      : "Localização indisponível";
+    locationEl.innerHTML = `<i class="fas fa-map-marker-alt mr-1"></i> ${locationText}`;
 
-  const price = new Intl.NumberFormat("pt-AO", {
-    style: "currency",
-    currency: "AOA",
-    minimumFractionDigits: 0,
-  }).format(property.price);
-  const imageUrl =
-    property.property_images && property.property_images.length > 0
-      ? property.property_images[0].image_url
-      : "https://placehold.co/400x300/e2e8f0/94a3b8?text=Sem+Imagem";
-  const area = property.width * property.length;
-  const neighborhoodName = property.neighborhood || "N/A";
+    const formattedPrice = new Intl.NumberFormat("pt-AO", {
+      style: "currency",
+      currency: "AOA",
+      minimumFractionDigits: 0,
+    }).format(property.price);
+    card.querySelector("p.text-2xl").textContent = formattedPrice;
 
-  cardLink.innerHTML = `
-          <div class="relative"><img src="${imageUrl}" class="w-full h-56 object-cover"><button data-property-id="${
-    property.id
-  }" class="favorite-btn ${favoriteActiveClass} absolute top-4 right-4 bg-white/80 backdrop-blur-sm p-2 rounded-full text-gray-600 hover:text-red-500 transition-colors"><i class="${favoriteIconClass} fa-heart text-xl"></i></button></div>
-          <div class="p-6"><h4 class="text-xl font-bold">${
-            property.title
-          }</h4><p class="text-gray-600 mt-1"><i class="fas fa-map-marker-alt mr-2"></i>${neighborhoodName}, Huambo</p><p class="text-2xl font-bold text-blue-600 mt-4">${price}</p>
-              <div class="flex justify-between text-gray-700 mt-4 pt-4 border-t">
-                  ${
-                    property.bedrooms > 0
-                      ? `<span class="flex items-center"><i class="fas fa-bed mr-2"></i> ${property.bedrooms}</span>`
-                      : ""
-                  }
-                  ${
-                    property.bathrooms > 0
-                      ? `<span class="flex items-center"><i class="fas fa-bath mr-2"></i> ${property.bathrooms}</span>`
-                      : ""
-                  }
-                  ${
-                    area > 0
-                      ? `<span class="flex items-center"><i class="fas fa-ruler-combined mr-2"></i> ${area.toFixed(
-                          0
-                        )} m²</span>`
-                      : ""
-                  }
-              </div>
-          </div>`;
+    const transactionTypeSpan = card.querySelector(".transaction-type");
+    if (property.transaction_type === "Venda") {
+      transactionTypeSpan.textContent = "Venda";
+      transactionTypeSpan.classList.add("bg-green-100", "text-green-800");
+    } else {
+      transactionTypeSpan.textContent = "Arrendamento";
+      transactionTypeSpan.classList.add("bg-yellow-100", "text-yellow-800");
+    }
 
-  const favoriteBtn = cardLink.querySelector(".favorite-btn");
-  favoriteBtn.addEventListener("click", (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    toggleFavorite(favoriteBtn.dataset.propertyId, favoriteBtn);
-  });
+    card.querySelector(".bedrooms").textContent = property.bedrooms || "N/A";
+    card.querySelector(".bathrooms").textContent = property.bathrooms || "N/A";
+    card.querySelector(".area").textContent = property.area || "N/A";
 
-  return cardLink;
-}
+    return card;
+  };
 
-async function fetchAndDisplayProperties(filters = {}) {
-  displaySkeletons(); // Mostra os skeletons antes de ir buscar os dados
+  /**
+   * Carrega os imóveis do Supabase e os exibe na grelha.
+   */
+  const loadProperties = async () => {
+    showSkeletons();
 
-  const { data, error } = await supabase.rpc("filter_active_properties", {
-    search_term: filters.searchTerm || null,
-    // ... (outros filtros)
-  });
+    try {
+      const { data, error } = await supabase
+        .from("properties")
+        .select(
+          `id, title, price, transaction_type, bedrooms, bathrooms, area, locations ( name, city ), property_images ( image_url, is_primary )`
+        )
+        .eq("status", "ativo");
 
-  if (error) {
-    console.error("Erro ao buscar imóveis:", error);
-    propertiesGrid.innerHTML =
-      '<p class="col-span-full text-center text-red-500">Não foi possível carregar os imóveis.</p>';
-    return;
-  }
+      if (error) throw error;
 
-  propertiesGrid.innerHTML = ""; // Limpa os skeletons
+      propertiesGrid.innerHTML = ""; // Limpa os skeletons
+      if (data.length === 0) {
+        propertiesGrid.innerHTML = `<p class="col-span-full text-center text-gray-500">Nenhum imóvel encontrado.</p>`;
+        return;
+      }
 
-  if (data.length === 0) {
-    propertiesGrid.innerHTML =
-      '<p class="col-span-full text-center text-gray-500">Nenhum imóvel encontrado com esse critério.</p>';
-  } else {
-    data.forEach((property) => {
-      const card = createPropertyCard(property);
-      propertiesGrid.appendChild(card);
-    });
-  }
-}
+      data.forEach((property) => {
+        const card = createPropertyCard(property);
+        propertiesGrid.appendChild(card);
+      });
+    } catch (error) {
+      console.error("Erro ao carregar imóveis:", error);
+      propertiesGrid.innerHTML = `<p class="col-span-full text-center text-red-500">Ocorreu um erro ao carregar os imóveis. Tente novamente mais tarde.</p>`;
+    }
+  };
 
-// ... (resto do código para filtros, favoritos, etc.)
-
-// Inicialização
-fetchAndDisplayProperties();
+  // Carregamento inicial
+  loadProperties();
+});

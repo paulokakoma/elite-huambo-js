@@ -37,7 +37,7 @@
         class="container mx-auto px-6 py-4 flex justify-between items-center"
       >
         <a
-          href="index.html"
+          href="home.html"
           class="text-gray-600 hover:text-blue-600 transition-colors flex items-center"
         >
           <i class="fas fa-arrow-left mr-4 text-xl"></i>
@@ -49,19 +49,58 @@
       </div>
     </header>
 
-    <!-- Conteúdo Principal -->
+    <!-- Skeleton Loader -->
+    <div
+      id="skeleton-loader"
+      class="container mx-auto px-6 py-12 animate-pulse"
+    >
+      <div class="text-center mb-8">
+        <div class="bg-gray-200 h-10 w-3/4 mx-auto mb-4 rounded-md"></div>
+        <div class="bg-gray-200 h-6 w-1/2 mx-auto rounded-md"></div>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-12">
+        <div class="lg:col-span-2">
+          <div class="bg-gray-200 h-96 w-full mb-4 rounded-lg"></div>
+          <div class="grid grid-cols-5 gap-4">
+            <div class="bg-gray-200 h-24 rounded-md"></div>
+            <div class="bg-gray-200 h-24 rounded-md"></div>
+            <div class="bg-gray-200 h-24 rounded-md"></div>
+            <div class="bg-gray-200 h-24 rounded-md"></div>
+            <div class="bg-gray-200 h-24 rounded-md"></div>
+          </div>
+          <hr class="my-8" />
+          <div class="bg-gray-200 h-6 w-1/4 mb-4 rounded-md"></div>
+          <div class="space-y-2">
+            <div class="bg-gray-200 h-4 w-full rounded-md"></div>
+            <div class="bg-gray-200 h-4 w-full rounded-md"></div>
+            <div class="bg-gray-200 h-4 w-5/6 rounded-md"></div>
+          </div>
+        </div>
+        <div class="lg:col-span-1">
+          <div class="bg-white rounded-lg shadow-lg p-6">
+            <div class="bg-gray-200 h-6 w-1/3 mb-4 rounded-md"></div>
+            <div class="bg-gray-200 h-8 w-1/2 ml-auto mb-4 rounded-md"></div>
+            <hr class="my-4" />
+            <div class="bg-gray-200 h-6 w-1/2 mb-4 rounded-md"></div>
+            <div class="grid grid-cols-3 gap-4 text-center">
+              <div class="bg-gray-200 h-20 rounded-lg"></div>
+              <div class="bg-gray-200 h-20 rounded-lg"></div>
+              <div class="bg-gray-200 h-20 rounded-lg"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Conteúdo Principal (escondido inicialmente) -->
     <main
       id="property-details-container"
       class="container mx-auto px-6 py-12 opacity-0 transition-opacity duration-500"
     >
       <!-- Título e Localização -->
       <div class="mb-8 text-center">
-        <h1 id="property-title" class="text-4xl font-bold mb-2">
-          A carregar...
-        </h1>
-        <p id="property-location" class="text-gray-600 text-lg">
-          <i class="fas fa-map-marker-alt mr-2"></i>A carregar...
-        </p>
+        <h1 id="property-title" class="text-4xl font-bold mb-2"></h1>
+        <p id="property-location" class="text-gray-600 text-lg"></p>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-12">
@@ -73,7 +112,7 @@
             <div class="relative mb-4 rounded-lg overflow-hidden shadow-lg">
               <img
                 id="main-image"
-                src="https://placehold.co/800x600/e2e8f0/94a3b8?text=A+carregar..."
+                src=""
                 alt="Vista principal do imóvel"
                 class="w-full h-96 object-cover"
               />
@@ -88,9 +127,10 @@
           <!-- Descrição -->
           <div>
             <h2 class="text-2xl font-bold mb-4">Descrição</h2>
-            <p id="property-description" class="text-gray-700 leading-relaxed">
-              A carregar...
-            </p>
+            <p
+              id="property-description"
+              class="text-gray-700 leading-relaxed"
+            ></p>
           </div>
 
           <hr class="my-8" />
@@ -114,7 +154,7 @@
             <div class="flex justify-between items-center mb-4">
               <span
                 id="transaction-type"
-                class="bg-blue-100 text-blue-800 text-sm font-medium px-3 py-1 rounded-full"
+                class="text-sm font-medium px-3 py-1 rounded-full"
               ></span>
               <p
                 id="property-price"
@@ -139,7 +179,7 @@
                 class="w-12 h-12 rounded-full mr-4"
               />
               <div>
-                <p id="owner-name" class="font-semibold">A carregar...</p>
+                <p id="owner-name" class="font-semibold"></p>
                 <p class="text-sm text-gray-500">Anunciante Verificado</p>
               </div>
             </div>
@@ -171,127 +211,23 @@
       </div>
     </main>
 
-    <script type="module">
-      import { supabase } from "../scripts/supabase.js";
+    <!-- Templates para conteúdo dinâmico -->
+    <template id="amenity-template">
+      <span class="flex items-center text-gray-700">
+        <i class="fas fa-check text-green-500 mr-3"></i>
+        <span class="amenity-name"></span>
+      </span>
+    </template>
 
-      document.addEventListener("DOMContentLoaded", async () => {
-        const params = new URLSearchParams(window.location.search);
-        const propertyId = params.get("id");
-        const container = document.getElementById("property-details-container");
+    <template id="main-detail-template">
+      <div
+        class="bg-gray-100 p-3 rounded-lg flex flex-col items-center justify-center"
+      >
+        <i class="detail-icon text-2xl text-blue-500"></i>
+        <span class="detail-text text-xs mt-2 font-semibold"></span>
+      </div>
+    </template>
 
-        if (!propertyId) {
-          container.innerHTML =
-            '<p class="text-center text-red-500">ID do imóvel não especificado.</p>';
-          container.classList.add("opacity-100");
-          return;
-        }
-
-        // Chama a função SQL para buscar todos os detalhes
-        const { data, error } = await supabase.rpc("get_property_details", {
-          p_id: propertyId,
-        });
-
-        if (error || !data) {
-          console.error("Erro ao buscar detalhes do imóvel:", error);
-          container.innerHTML =
-            '<p class="text-center text-red-500">Não foi possível carregar os detalhes do imóvel.</p>';
-          container.classList.add("opacity-100");
-          return;
-        }
-
-        // --- Preencher a página com os dados ---
-        const property = data;
-
-        document.title = `${property.title} - Elite Huambo`;
-        document.getElementById("property-title").textContent = property.title;
-        document.getElementById(
-          "property-location"
-        ).innerHTML = `<i class="fas fa-map-marker-alt mr-2"></i>${property.neighborhood}, Huambo`;
-        document.getElementById("property-description").textContent =
-          property.description;
-        document.getElementById("transaction-type").textContent =
-          property.transaction_type;
-        document.getElementById("property-price").textContent =
-          new Intl.NumberFormat("pt-AO", {
-            style: "currency",
-            currency: "AOA",
-            minimumFractionDigits: 0,
-          }).format(property.price);
-
-        // Preencher detalhes principais
-        const mainDetailsContainer = document.getElementById("main-details");
-        mainDetailsContainer.innerHTML = ""; // Limpar
-        if (property.bedrooms > 0)
-          mainDetailsContainer.innerHTML += `<div class="bg-gray-100 p-3 rounded-lg flex flex-col items-center justify-center"><i class="fas fa-bed text-2xl text-blue-500"></i><span class="text-xs mt-2 font-semibold">${property.bedrooms} Quartos</span></div>`;
-        if (property.bathrooms > 0)
-          mainDetailsContainer.innerHTML += `<div class="bg-gray-100 p-3 rounded-lg flex flex-col items-center justify-center"><i class="fas fa-bath text-2xl text-blue-500"></i><span class="text-xs mt-2 font-semibold">${property.bathrooms} Banhos</span></div>`;
-        if (property.width > 0 && property.length > 0)
-          mainDetailsContainer.innerHTML += `<div class="bg-gray-100 p-3 rounded-lg flex flex-col items-center justify-center"><i class="fas fa-ruler-combined text-2xl text-blue-500"></i><span class="text-xs mt-2 font-semibold">${property.width}x${property.length} m</span></div>`;
-
-        // Preencher comodidades
-        const amenitiesContainer = document.getElementById("amenities-list");
-        amenitiesContainer.innerHTML = ""; // Limpar
-        if (property.amenities && property.amenities.length > 0) {
-          property.amenities.forEach((amenity) => {
-            amenitiesContainer.innerHTML += `<span class="flex items-center text-gray-700"><i class="fas fa-check text-green-500 mr-3"></i>${amenity}</span>`;
-          });
-        } else {
-          amenitiesContainer.innerHTML =
-            '<p class="text-gray-500">Nenhuma comodidade adicional especificada.</p>';
-        }
-
-        // Preencher galeria de imagens
-        const mainImage = document.getElementById("main-image");
-        const imageCaption = document.getElementById("image-caption");
-        const thumbnailContainer = document.getElementById(
-          "thumbnail-container"
-        );
-        thumbnailContainer.innerHTML = ""; // Limpar
-
-        if (property.images && property.images.length > 0) {
-          mainImage.src = property.images[0].url;
-          imageCaption.textContent = property.images[0].caption;
-
-          property.images.forEach((image, index) => {
-            const thumb = document.createElement("img");
-            thumb.src = image.url;
-            thumb.dataset.caption = image.caption;
-            thumb.className =
-              "gallery-thumbnail rounded-md h-24 w-full object-cover";
-            if (index === 0) thumb.classList.add("active");
-
-            thumb.addEventListener("click", () => {
-              document
-                .querySelectorAll(".gallery-thumbnail")
-                .forEach((t) => t.classList.remove("active"));
-              thumb.classList.add("active");
-              mainImage.src = thumb.src;
-              imageCaption.textContent = thumb.dataset.caption;
-            });
-
-            thumbnailContainer.appendChild(thumb);
-          });
-        }
-
-        // Preencher dados de contacto
-        const owner = property.owner;
-        if (owner) {
-          document.getElementById("owner-name").textContent = owner.full_name;
-          if (owner.avatar_url)
-            document.getElementById("owner-avatar").src = owner.avatar_url;
-          // Adicionar links de contacto (substituir com dados reais se os tiver)
-          document.getElementById(
-            "whatsapp-link"
-          ).href = `https://wa.me/244927862935`;
-          document.getElementById("phone-link").href = `tel:+244927862935`;
-          document.getElementById(
-            "email-link"
-          ).href = `mailto:paulokakoma19@gmail.com`;
-        }
-
-        // Mostrar o conteúdo da página com uma transição suave
-        container.classList.add("opacity-100");
-      });
-    </script>
+    <script type="module" src="../scripts/detalhes.js"></script>
   </body>
 </html>
